@@ -3,6 +3,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Check, X, Inbox, Clock, ChevronDown, ChevronRight, History } from "lucide-react";
 import SectionCard from "@/components/app/SectionCard";
 import EmptyState from "@/components/app/EmptyState";
@@ -25,6 +36,7 @@ type PendingRow = {
 };
 
 const ACTIVE_STATUSES = ["awaiting_owner", "charging", "charge_failed"];
+const DEFAULT_DECLINE_REASON = "Sorry, we can't fit you in at that time.";
 
 function relativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -41,6 +53,8 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
   const [ttlHours, setTtlHours] = useState<number>(48);
   const [busy, setBusy] = useState<string | null>(null);
   const [showExpired, setShowExpired] = useState(false);
+  const [declineTarget, setDeclineTarget] = useState<PendingRow | null>(null);
+  const [declineReason, setDeclineReason] = useState(DEFAULT_DECLINE_REASON);
   const { toast } = useToast();
 
   const load = async () => {
@@ -90,7 +104,7 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
           variant: "destructive",
         });
       } else {
-        toast({ title: `Booking accepted — ${data.confirmation_code}`, description: "Deposit charged and customer emailed." });
+        toast({ title: `Booking accepted: ${data.confirmation_code}`, description: "Deposit charged and customer emailed." });
       }
     } catch (e) {
       toast({ title: "Could not accept", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
@@ -100,9 +114,12 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
     }
   };
 
-  const decline = async (row: PendingRow) => {
-    const reason = window.prompt("Reason (shown to the customer):", "Sorry, we can't fit you in at that time.");
-    if (reason === null) return;
+  const openDecline = (row: PendingRow) => {
+    setDeclineReason(DEFAULT_DECLINE_REASON);
+    setDeclineTarget(row);
+  };
+
+  const decline = async (row: PendingRow, reason: string) => {
     setBusy(row.id);
     try {
       const { error } = await supabase.functions.invoke("decline-pending-booking", {
@@ -114,6 +131,7 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
       toast({ title: "Could not decline", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
     } finally {
       setBusy(null);
+      setDeclineTarget(null);
       load();
     }
   };
@@ -134,7 +152,7 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
             <div className="space-y-2">
               {active.map((r) => {
                 const ccy = String(r.currency || "GBP").toUpperCase();
-                const sym = ccy === "USD" ? "$" : ccy === "EUR" ? "€" : ccy === "JPY" ? "¥" : "£";
+                const sym = ccy === "USD" ? "$" : ccy === "EUR" ? "€" : ccy === "JPY" ? "¥" : ccy === "CAD" ? "C$" : ccy === "AUD" ? "A$" : "£";
                 const dep = Number(r.deposit_amount || 0);
                 const failed = r.status === "charge_failed";
                 const charging = r.status === "charging";
@@ -162,18 +180,18 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
                         </div>
                         <p className="text-xs text-muted-foreground truncate">{r.client_email} · {r.service}</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Deposit: {sym}{dep.toFixed(ccy === "JPY" ? 0 : 2)} — will only be charged on accept
+                          Deposit: {sym}{dep.toFixed(ccy === "JPY" ? 0 : 2)}, only charged if you accept
                         </p>
                         {failed && r.charge_error && (
                           <p className="text-xs text-destructive mt-1">Reason: {r.charge_error}</p>
                         )}
                       </div>
                       <div className="flex flex-col gap-1">
-                        <Button size="sm" variant="premium" onClick={() => accept(r)} disabled={busy === r.id || charging}>
+                        <Button size="sm" className="h-10" variant="premium" onClick={() => accept(r)} disabled={busy === r.id || charging}>
                           <Check size={14} className="mr-1" />
                           {failed ? "Retry" : "Accept"}
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => decline(r)} disabled={busy === r.id || charging}>
+                        <Button size="sm" className="h-10" variant="outline" onClick={() => openDecline(r)} disabled={busy === r.id || charging}>
                           <X size={14} className="mr-1" />
                           Decline
                         </Button>
@@ -222,6 +240,37 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
           )}
         </div>
       )}
+      <AlertDialog open={declineTarget !== null} onOpenChange={(open) => { if (!open) setDeclineTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Decline this request?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {declineTarget?.client_name} won't be charged. We'll email them your message.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="decline-reason">Message to the customer</Label>
+            <Textarea
+              id="decline-reason"
+              rows={3}
+              maxLength={300}
+              value={declineReason}
+              onChange={(e) => setDeclineReason(e.target.value.slice(0, 300))}
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep request</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              className="h-10"
+              disabled={declineTarget === null || busy === declineTarget.id}
+              onClick={() => declineTarget && void decline(declineTarget, declineReason)}
+            >
+              Decline
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SectionCard>
   );
 };
