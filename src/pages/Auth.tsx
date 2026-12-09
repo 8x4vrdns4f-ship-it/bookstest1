@@ -180,7 +180,7 @@ const Auth = () => {
 
 
             <CardDescription className="text-muted-foreground">
-              {isForgot ? "Enter your email to receive a reset link" : isLogin ? "Log in to access your dashboard" : "Sign up to get started"}
+              {isForgot ? "Enter your email to receive a reset link" : isLogin ? "Log in to access your dashboard" : "Create your account, then start your 30-day free trial."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -282,7 +282,7 @@ const Auth = () => {
                     name="displayName"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Display Name</FormLabel>
+                        <FormLabel>Your name</FormLabel>
                         <FormControl>
                           <Input
                             autoComplete="name"

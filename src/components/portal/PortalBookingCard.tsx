@@ -107,9 +107,9 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
             {booking.confirmation_code && (
               <span>Code <span className="font-mono font-semibold text-foreground">{booking.confirmation_code}</span></span>
             )}
-            {amount != null && Number(amount) > 0 && (
+            {["paid", "refunded", "partially_refunded"].includes(booking.payment_status) && amount != null && Number(amount) > 0 && (
               <span>
-                {booking.payment_status === "refunded" ? "Refunded " : "Paid "}
+                {booking.payment_status === "refunded" ? "Refunded " : booking.payment_status === "partially_refunded" ? "Partly refunded " : "Paid "}
                 <span className="text-foreground font-medium">
                   {currencySymbol(biz.currency)}{Number(amount).toFixed(2)}
                 </span>

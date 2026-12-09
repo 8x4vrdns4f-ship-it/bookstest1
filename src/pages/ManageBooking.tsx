@@ -195,9 +195,9 @@ const ManageBooking = () => {
                     {statusLabel(booking.status)}
                   </span>
                 </div>
-                {booking.deposit_amount != null && Number(booking.deposit_amount) > 0 && (
+                {["paid", "refunded", "partially_refunded"].includes(booking.payment_status) && booking.deposit_amount != null && Number(booking.deposit_amount) > 0 && (
                   <div className="flex items-center gap-3 text-sm">
-                    <span className="text-muted-foreground">{booking.payment_status === "refunded" ? "Refunded:" : "Paid:"}</span>
+                    <span className="text-muted-foreground">{booking.payment_status === "refunded" ? "Refunded:" : booking.payment_status === "partially_refunded" ? "Partly refunded:" : "Paid:"}</span>
                     <span>{currencySymbol(business.currency)}{Number(booking.deposit_amount).toFixed(2)}</span>
                   </div>
                 )}

@@ -23,3 +23,4 @@
 - [x] Approved C: hide untouched founding count and remove Sparkles; verify banner.
 - [x] Optional auto-assign fallback: migration, staff-cover switch, singular bulk wording, rollback regression tests and build verification.
 - [x] Client manage-booking display polish and portal sign-in wording; preserve cancellation/payment flows and verify build.
+- [x] Live wording/health checks; payment-display status rules, bulk toast grammar and signup copy; 23 regression tests and build verification.

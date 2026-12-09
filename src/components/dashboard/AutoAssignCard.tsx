@@ -91,7 +91,7 @@ export default function AutoAssignCard({ userId, resourceLabel }: { userId: stri
     if (error) { saveFailed("bulk resource", error); return; }
     setResources((c) => c.map((r) => (ids.includes(r.id) ? { ...r, default_employee_id: val } : r)));
     setBulkIds([]);
-    toast({ title: val ? `Saved: ${ids.length} ${label}${ids.length === 1 ? "" : "s"} now go to ${empName(val)}` : `Saved: ${ids.length} ${label}${ids.length === 1 ? "" : "s"} now go to nobody` });
+    toast({ title: val ? `Saved: ${ids.length} ${label}${ids.length === 1 ? "" : "s"} now ${ids.length === 1 ? "goes" : "go"} to ${empName(val)}` : `Saved: ${ids.length} ${label}${ids.length === 1 ? "" : "s"} now ${ids.length === 1 ? "goes" : "go"} to nobody` });
   };
 
   return (
