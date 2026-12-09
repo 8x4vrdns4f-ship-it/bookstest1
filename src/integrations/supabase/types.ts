@@ -313,6 +313,7 @@ export type Database = {
           accent_color: string
           allow_same_day: boolean
           assignment_mode: string
+          auto_assign_fallback: boolean
           auto_assign_mode: string
           auto_confirm: boolean
           booking_mode: string
@@ -373,6 +374,7 @@ export type Database = {
           accent_color?: string
           allow_same_day?: boolean
           assignment_mode?: string
+          auto_assign_fallback?: boolean
           auto_assign_mode?: string
           auto_confirm?: boolean
           booking_mode?: string
@@ -432,6 +434,7 @@ export type Database = {
           accent_color?: string
           allow_same_day?: boolean
           assignment_mode?: string
+          auto_assign_fallback?: boolean
           auto_assign_mode?: string
           auto_confirm?: boolean
           booking_mode?: string

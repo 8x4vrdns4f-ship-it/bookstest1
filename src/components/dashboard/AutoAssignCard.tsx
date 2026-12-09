@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,8 @@ type Emp = { id: string; name: string };
 export default function AutoAssignCard({ userId, resourceLabel }: { userId: string; resourceLabel: string }) {
   const { toast } = useToast();
   const [mode, setMode] = useState<Mode>("off");
+  const [fallback, setFallback] = useState(false);
+  const [fallbackSaving, setFallbackSaving] = useState(false);
   const [emps, setEmps] = useState<Emp[]>([]);
   const [resources, setResources] = useState<{ id: string; name: string; default_employee_id: string | null }[]>([]);
   const [services, setServices] = useState<{ id: string; name: string }[]>([]);
@@ -28,13 +31,14 @@ export default function AutoAssignCard({ userId, resourceLabel }: { userId: stri
   useEffect(() => {
     (async () => {
       const [bs, e, r, s, l] = await Promise.all([
-        supabase.from("business_settings").select("auto_assign_mode").eq("user_id", userId).maybeSingle(),
+        supabase.from("business_settings").select("auto_assign_mode, auto_assign_fallback").eq("user_id", userId).maybeSingle(),
         supabase.from("employees").select("id, name").eq("user_id", userId).order("name"),
         supabase.from("resources").select("id, name, default_employee_id").eq("user_id", userId).order("sort_order"),
         supabase.from("services").select("id, name").eq("user_id", userId).order("sort_order"),
         supabase.from("service_employees").select("service_id, employee_id").eq("user_id", userId),
       ]);
       setMode(((bs.data?.auto_assign_mode as Mode) || "off"));
+      setFallback(bs.data?.auto_assign_fallback ?? false);
       setEmps(e.data || []); setResources(r.data || []); setServices(s.data || []); setLinks(l.data || []);
     })();
   }, [userId]);
@@ -43,6 +47,15 @@ export default function AutoAssignCard({ userId, resourceLabel }: { userId: stri
     setMode(m);
     const { error } = await supabase.from("business_settings").update({ auto_assign_mode: m }).eq("user_id", userId);
     if (error) saveFailed("mode", error); else toast({ title: "Saved" });
+  };
+
+  const saveFallback = async (enabled: boolean) => {
+    setFallbackSaving(true);
+    const { error } = await supabase.from("business_settings").update({ auto_assign_fallback: enabled }).eq("user_id", userId);
+    setFallbackSaving(false);
+    if (error) { saveFailed("fallback", error); return; }
+    setFallback(enabled);
+    toast({ title: "Saved" });
   };
 
   const setResourceEmp = async (id: string, v: string) => {
@@ -78,13 +91,13 @@ export default function AutoAssignCard({ userId, resourceLabel }: { userId: stri
     if (error) { saveFailed("bulk resource", error); return; }
     setResources((c) => c.map((r) => (ids.includes(r.id) ? { ...r, default_employee_id: val } : r)));
     setBulkIds([]);
-    toast({ title: val ? `Saved: ${ids.length} ${label}s now go to ${empName(val)}` : `Saved: ${ids.length} ${label}s now go to nobody` });
+    toast({ title: val ? `Saved: ${ids.length} ${label}${ids.length === 1 ? "" : "s"} now go to ${empName(val)}` : `Saved: ${ids.length} ${label}${ids.length === 1 ? "" : "s"} now go to nobody` });
   };
 
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
-        Choose how new bookings get a staff member. We only pick someone who is on shift at that time and not on holiday. If nobody fits, the booking stays Unassigned and you can pick someone by hand. You can always change it later.
+        Choose how new bookings get a staff member. We only pick someone who is on shift at that time and not on holiday. If nobody fits, the booking stays Unassigned and you can pick someone by hand, unless you turn on cover below. You can always change it later.
       </p>
       <RadioGroup value={mode} onValueChange={(v) => saveMode(v as Mode)} className="space-y-2">
         {[
@@ -98,6 +111,16 @@ export default function AutoAssignCard({ userId, resourceLabel }: { userId: stri
           </label>
         ))}
       </RadioGroup>
+
+      {mode !== "off" && (
+        <label className="flex min-h-10 items-center gap-3 rounded-md border border-border bg-secondary/30 p-3 cursor-pointer">
+          <span className="flex-1">
+            <span className="block text-sm font-medium text-foreground">Cover for staff who are off</span>
+            <span className="block text-xs text-muted-foreground">If the usual person isn't on shift, give the booking to someone else who is (the one with the fewest bookings that day). Only people who look after a {label} (or do that service) are picked.</span>
+          </span>
+          <Switch checked={fallback} onCheckedChange={saveFallback} disabled={fallbackSaving} aria-label="Cover for staff who are off" className="shrink-0" />
+        </label>
+      )}
 
       {emps.length === 0 && mode !== "off" && <p className="text-xs text-muted-foreground">Add staff first, then link them here.</p>}
 
@@ -128,7 +151,7 @@ export default function AutoAssignCard({ userId, resourceLabel }: { userId: stri
               ))}
             </div>
             <Button type="button" className="h-10 w-full sm:w-auto" disabled={!bulkEmp || bulkIds.length === 0 || bulkSaving} onClick={applyBulk}>
-              {bulkEmp === "none" ? `Clear ${bulkIds.length} ${label}s` : bulkEmp ? `Give to ${empName(bulkEmp)}` : "Give to..."}
+              {bulkEmp === "none" ? `Clear ${bulkIds.length} ${label}${bulkIds.length === 1 ? "" : "s"}` : bulkEmp ? `Give to ${empName(bulkEmp)}` : "Give to..."}
             </Button>
           </div>
           <div className="space-y-2">

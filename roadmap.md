@@ -21,3 +21,4 @@
 - [x] Approved A: atomic charge claim, per-attempt idempotency, unit tests and sandbox parallel-claim proof with cleanup.
 - [x] Approved B: audit browser writes/refund ownership, protect money fields, rolled-back authenticated tests.
 - [x] Approved C: hide untouched founding count and remove Sparkles; verify banner.
+- [x] Optional auto-assign fallback: migration, staff-cover switch, singular bulk wording, rollback regression tests and build verification.
