@@ -21,15 +21,16 @@ const features: Feature[] = [
   { name: "Automated Reminders", silver: "Email", gold: "Email", platinum: "Email" },
   { name: "Reviews & Ratings", silver: false, gold: true, platinum: true },
   { name: "Waitlist", silver: false, gold: true, platinum: true },
+  { name: "Email Campaigns", silver: false, gold: true, platinum: true },
   { name: "Day & Rental Bookings", silver: false, gold: true, platinum: true },
-  { name: "Analytics & Reports", silver: false, gold: true, platinum: "Advanced" },
+  { name: "Analytics & Reports", silver: "Basic", gold: "Advanced", platinum: "Advanced" },
   { name: "Custom Branding", silver: false, gold: true, platinum: true },
   { name: "CSV Export", silver: false, gold: false, platinum: true },
   { name: "Gift Codes", silver: false, gold: false, platinum: true },
   { name: "API Access", silver: false, gold: false, platinum: true },
   { name: "Remove BookSuite Badge", silver: false, gold: false, platinum: true },
   { name: "Data History", silver: "6 months", gold: "2 years", platinum: "Unlimited" },
-  { name: "Priority Support", silver: "Email", gold: "24h response", platinum: "1h response" },
+  { name: "Support", silver: "Email", gold: "Priority, 24h response", platinum: "Priority, 1h response" },
 ];
 
 

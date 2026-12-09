@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import GiftCodeRedeem from "@/components/GiftCodeRedeem";
@@ -26,11 +26,6 @@ const Pricing = () => {
     );
     return () => subscription.unsubscribe();
   }, []);
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    navigate("/");
-  };
 
   const tiers = [
     {
@@ -52,10 +47,11 @@ const Pricing = () => {
         t("pricing.f.gold_staff"),
         "Unlimited services + up to 10 bookable resources",
         "Reviews & waitlist",
+        "Email campaigns",
         "Day & rental bookings",
         t("pricing.f.advanced_analytics"),
         t("pricing.f.custom_branding"),
-        t("pricing.f.priority_support"),
+        t("pricing.f.priority_support_24h"),
         "30p per booking paid online, max £25 a month plus Stripe card fees",
       ],
       badge: "bg-yellow-500/20 text-yellow-300", popular: true,
@@ -70,8 +66,8 @@ const Pricing = () => {
         "Gift codes for clients & partners",
         'No "Powered by BookSuite" on your widget',
         t("pricing.f.api"),
-        t("pricing.f.full_analytics"),
-        t("pricing.f.dedicated_support"),
+        t("pricing.f.advanced_analytics"),
+        t("pricing.f.priority_support_1h"),
         "No booking fees",
       ],
       badge: "bg-cyan-400/20 text-cyan-200",
@@ -103,7 +99,7 @@ const Pricing = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Pricing — BookSuite"
+        title="Pricing | BookSuite"
         description="BookSuite pricing plans for service businesses. Silver, Gold, and Platinum tiers with a flat booking fee capped each month, and annual billing."
         path="/pricing"
       />
@@ -140,7 +136,7 @@ const Pricing = () => {
             The 30p applies only to bookings paid online through BookSuite. Platinum has no booking fees.
           </p>
           <p className="text-center text-sm text-muted-foreground mb-8 max-w-xl mx-auto">
-            No contract. Your clients stay yours. 30 days free (card required, cancel before it ends).
+            No contract. Your clients stay yours.
           </p>
           <div className="flex justify-center mb-10">
             <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-border bg-card/60" role="group" aria-label="Billing period">
@@ -165,11 +161,11 @@ const Pricing = () => {
           {signedIn && (
             <div className="text-center mb-10">
               <Button
-                onClick={handleSignOut}
+                asChild
                 variant="ghost"
                 className="text-muted-foreground hover:text-foreground gap-2"
               >
-                Log out
+                <Link to="/dashboard">Back to your dashboard</Link>
               </Button>
             </div>
           )}
