@@ -5,9 +5,9 @@ import CameraScanner from "@/components/CameraScanner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, XCircle, ScanLine } from "lucide-react";
+import { CheckCircle2, XCircle, ScanLine, Loader2 } from "lucide-react";
 
-const GENERIC_FAILURE = "We couldn't check you in — please see reception.";
+const GENERIC_FAILURE = "We couldn't check you in. Please see reception.";
 
 type Result =
   | { kind: "idle" }
@@ -75,7 +75,7 @@ const Kiosk = () => {
       <Card className="bg-card border-border w-full max-w-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-foreground">
-            <ScanLine className="text-primary" /> {businessName} — Check-In
+            <ScanLine className="text-primary" /> {businessName ? `${businessName}: check in` : "Check in"}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -85,7 +85,7 @@ const Kiosk = () => {
               <p className="text-xl font-semibold text-foreground">Welcome, {result.name}!</p>
               <p className="text-muted-foreground">{result.service} · {result.time}</p>
               {result.already && <p className="text-sm text-muted-foreground">You're already checked in.</p>}
-              <p className="text-sm text-muted-foreground">Please take a seat — a staff member will be with you shortly.</p>
+              <p className="text-sm text-muted-foreground">Please take a seat. Someone will be with you shortly.</p>
             </div>
           ) : result.kind === "error" ? (
             <div className="text-center py-8 space-y-3">
@@ -102,16 +102,22 @@ const Kiosk = () => {
                   onChange={(e) => setManual(e.target.value.toUpperCase())}
                   maxLength={6}
                   placeholder="ABC123"
-                  className="bg-secondary border-border font-mono tracking-widest text-center text-lg uppercase"
+                  className="h-12 bg-secondary border-border font-mono tracking-widest text-center text-lg uppercase"
                 />
                 <Button
                   onClick={() => tryCheckIn(manual)}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="h-12 bg-primary text-primary-foreground hover:bg-primary/90"
                   disabled={result.kind === "checking"}
                 >
-                  Check In
+                  {result.kind === "checking" ? "Checking…" : "Check In"}
                 </Button>
               </div>
+              {result.kind === "checking" && (
+                <p className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+                  <Loader2 size={16} className="animate-spin" />
+                  Checking you in…
+                </p>
+              )}
             </>
           )}
         </CardContent>
