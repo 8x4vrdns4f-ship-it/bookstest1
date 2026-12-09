@@ -30,6 +30,7 @@ const PublicBooking = () => {
   const { userId } = useParams<{ userId: string }>();
   const [info, setInfo] = useState<PublicInfo | null>(null);
   const [waitlistEnabled, setWaitlistEnabled] = useState(false);
+  const [partySizeEnabled, setPartySizeEnabled] = useState(false);
   const [showBranding, setShowBranding] = useState(true);
   const [policy, setPolicy] = useState<{ deposit: number; currency: string; hours: number | null } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,6 +58,7 @@ const PublicBooking = () => {
       if (!active) return;
       setInfo((pub as PublicInfo[] | null)?.[0] ?? null);
       setWaitlistEnabled(!!(ws as any[] | null)?.[0]?.waitlist_enabled);
+      setPartySizeEnabled(!!(ws as any[] | null)?.[0]?.party_size_enabled);
       const w = (ws as any[] | null)?.[0];
       setShowBranding(w?.show_branding !== false);
       if (w) setPolicy({ deposit: Number(w.deposit_amount || 0), currency: w.currency || "GBP", hours: w.cancellation_hours ?? null });
@@ -146,7 +148,7 @@ const PublicBooking = () => {
 
         {waitlistEnabled && !loading && (
           <div className="flex justify-center">
-            <WaitlistDialog userId={userId} businessName={businessName} />
+            <WaitlistDialog userId={userId} businessName={businessName} partySizeEnabled={partySizeEnabled} />
           </div>
         )}
 
