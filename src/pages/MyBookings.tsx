@@ -97,7 +97,7 @@ const MyBookings = () => {
               My bookings
             </CardTitle>
             <CardDescription>
-              Enter the email you booked with and we'll send you a secure link — no password needed.
+              Enter the email you booked with and we'll send you a secure link. No password needed.
             </CardDescription>
           </CardHeader>
           <CardContent>

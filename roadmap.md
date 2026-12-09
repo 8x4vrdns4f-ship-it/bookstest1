@@ -22,3 +22,4 @@
 - [x] Approved B: audit browser writes/refund ownership, protect money fields, rolled-back authenticated tests.
 - [x] Approved C: hide untouched founding count and remove Sparkles; verify banner.
 - [x] Optional auto-assign fallback: migration, staff-cover switch, singular bulk wording, rollback regression tests and build verification.
+- [x] Client manage-booking display polish and portal sign-in wording; preserve cancellation/payment flows and verify build.
