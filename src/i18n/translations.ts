@@ -104,9 +104,9 @@ const en: Dict = {
 
   // Hero
   "hero.headline": "Take bookings, deposits and payments without the back-and-forth",
-  "hero.tagline": "The all-in-one booking platform for service businesses. Embed a booking widget on any site in minutes and let clients book and pay themselves.",
+  "hero.tagline": "One booking platform for your website and ours, so clients can request a time and pay online.",
   "hero.try": "Start 30-day free trial",
-  "hero.pricing": "Explore pricing",
+  "hero.pricing": "See pricing",
   "hero.join": "Staff member joining a company?",
   "hero.support": "Plans from £25/mo after the trial. Cancel anytime.",
   "hero.trust.1": "30-day free trial",

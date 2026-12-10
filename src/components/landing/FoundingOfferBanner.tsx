@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import Container from "./ui/Container";
 
-/**
- * Founding-member offer. Shows only while fewer than 100 businesses have
- * started a subscription (founding_members) — the count comes from the
- * server, so it disappears on its own.
- */
+/** The real server count controls whether the founding offer is shown. */
 const FoundingOfferBanner = () => {
   const [remaining, setRemaining] = useState<number | null>(null);
 
@@ -19,21 +17,16 @@ const FoundingOfferBanner = () => {
   if (remaining === null || remaining <= 0) return null;
 
   return (
-    <div className="border-b border-primary/20 bg-primary/10">
-      <div className="container mx-auto flex flex-col items-center justify-center gap-2 px-4 py-2.5 text-center text-sm sm:flex-row sm:gap-3">
-        <span className="flex items-center gap-2 text-foreground">
-          <span>
-            <strong>Founding member offer:</strong> The first 100 businesses keep their launch price for as long as they stay subscribed.{" "}
-            {remaining < 100 && <span className="font-semibold text-primary">Only {remaining} of 100 spots left.</span>}
-          </span>
-        </span>
-        <Link
-          to="/auth?mode=signup&ref=founding-banner"
-          className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
-        >
-          Claim your spot →
+    <div className="border-b border-border bg-card/20">
+      <Container className="flex flex-nowrap items-center justify-between gap-3 py-2 text-xs">
+        <p className="truncate text-muted-foreground" title="Founding member offer: The first 100 businesses keep their launch price for as long as they stay subscribed.">
+          <strong className="font-medium text-foreground">Founding member offer:</strong> The first 100 businesses keep their launch price while subscribed.{" "}
+          {remaining < 100 && <span>Only {remaining} of 100 spots left.</span>}
+        </p>
+        <Link to="/auth?mode=signup&ref=founding-banner" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-medium text-primary hover:underline md:min-h-8">
+          Claim your spot <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
         </Link>
-      </div>
+      </Container>
     </div>
   );
 };

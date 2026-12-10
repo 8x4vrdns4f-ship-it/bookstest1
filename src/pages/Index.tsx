@@ -2,30 +2,19 @@ import { lazy, Suspense } from "react";
 import SEO from "@/components/SEO";
 import JsonLd from "@/components/JsonLd";
 import Navbar from "@/components/Navbar";
-import HeroSection from "@/components/HeroSection";
-import SocialProofStrip from "@/components/landing/SocialProofStrip";
-import InfoCards from "@/components/InfoCards";
 import StickyMobileCTA from "@/components/StickyMobileCTA";
 import Footer from "@/components/Footer";
 import FoundingOfferBanner from "@/components/landing/FoundingOfferBanner";
+import HomeHero from "@/components/landing/HomeHero";
+import IndustriesRow from "@/components/landing/IndustriesRow";
 
-// Below-the-fold: lazy-load to shrink the initial JS payload for better LCP/TTI.
-const ProductShowcase = lazy(() => import("@/components/landing/ProductShowcase"));
-const DemoBookingWidget = lazy(() => import("@/components/landing/DemoBookingWidget"));
-const SwitchingSection = lazy(() => import("@/components/landing/SwitchingSection"));
-const HowItWorks = lazy(() => import("@/components/landing/HowItWorks"));
-const FeaturesStrip = lazy(() => import("@/components/FeaturesStrip"));
-const ExpandedFeatures = lazy(() => import("@/components/landing/ExpandedFeatures"));
-const TierComparison = lazy(() => import("@/components/TierComparison"));
-const IndustrySections = lazy(() => import("@/components/landing/IndustrySections"));
-const CompetitorComparison = lazy(() => import("@/components/landing/CompetitorComparison"));
-const Testimonials = lazy(() => import("@/components/landing/Testimonials"));
-const GuidesSection = lazy(() => import("@/components/landing/GuidesSection"));
-const FAQ = lazy(() => import("@/components/landing/FAQ"));
-const FinalCTA = lazy(() => import("@/components/landing/FinalCTA"));
+const BookingStory = lazy(() => import("@/components/landing/BookingStory"));
+const FeaturesBento = lazy(() => import("@/components/landing/FeaturesBento"));
+const PricingTeaser = lazy(() => import("@/components/landing/PricingTeaser"));
+const Switching = lazy(() => import("@/components/landing/Switching"));
+const FaqAndCta = lazy(() => import("@/components/landing/FaqAndCta"));
 
 const Fallback = () => <div className="h-40" aria-hidden />;
-
 
 const FAQS: { q: string; a: string }[] = [
   { q: "How much does BookSuite cost?", a: "Every plan starts with a 30-day free trial (card required, cancel before it ends). After that, plans start from £25 a month. Check the pricing page for the full breakdown of features per plan." },
@@ -78,23 +67,14 @@ const Index = () => {
       <FoundingOfferBanner />
       <Navbar />
       <main>
-        <HeroSection />
-        <SocialProofStrip />
-        <InfoCards />
+        <HomeHero />
+        <IndustriesRow />
         <Suspense fallback={<Fallback />}>
-          <ProductShowcase />
-          <DemoBookingWidget />
-          <HowItWorks />
-          <SwitchingSection />
-          <FeaturesStrip />
-          <ExpandedFeatures />
-          <TierComparison />
-          <IndustrySections />
-          <CompetitorComparison />
-          <Testimonials />
-          <GuidesSection />
-          <FAQ />
-          <FinalCTA />
+          <BookingStory />
+          <FeaturesBento />
+          <PricingTeaser />
+          <Switching />
+          <FaqAndCta />
         </Suspense>
       </main>
       <StickyMobileCTA />

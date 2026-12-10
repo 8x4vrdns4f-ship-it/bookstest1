@@ -47,16 +47,16 @@ const CookieBanner = () => {
           <Cookie size={15} className="shrink-0 text-primary" />
           <p className="min-w-0 flex-1 text-[12px] leading-snug text-muted-foreground">
             We use cookies to keep BookSuite working and improve it.{" "}
-            <Link to="/cookies" className="text-primary underline">Details</Link>
+            <Link to="/cookies" className="inline-flex min-h-11 items-center text-primary underline">Details</Link>
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Button size="sm" className="h-7 px-2.5 text-[12px]" onClick={() => choose("accepted")}>
+            <Button size="sm" className="h-11 px-2.5 text-[12px]" onClick={() => choose("accepted")}>
               Accept
             </Button>
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 px-2 text-[12px]"
+              className="h-11 px-2 text-[12px]"
               onClick={() => choose("rejected")}
             >
               Essential

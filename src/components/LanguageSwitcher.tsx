@@ -16,7 +16,7 @@ const LanguageSwitcher = () => {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground border border-border rounded-lg px-2.5 py-1.5 transition-colors">
+      <DropdownMenuTrigger className="flex h-11 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
         <Globe size={14} />
         <span className="hidden sm:inline">{current?.code.split("-")[0].toUpperCase()}</span>
         <span className="sm:hidden">{current?.code.split("-")[0].toUpperCase()}</span>
