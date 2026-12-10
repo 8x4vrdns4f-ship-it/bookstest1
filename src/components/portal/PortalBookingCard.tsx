@@ -34,9 +34,11 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
   const { toast } = useToast();
   const [cancelling, setCancelling] = useState(false);
   const [quote, setQuote] = useState<CancelQuote | null>(null);
+  const [quoteError, setQuoteError] = useState(false);
   const loadQuote = async () => {
     setQuote(null);
-    try { setQuote(await previewPortalCancel(sessionToken, booking.id)); } catch { /* shown as loading */ }
+    setQuoteError(false);
+    try { setQuote(await previewPortalCancel(sessionToken, booking.id)); } catch { setQuoteError(true); }
   };
 
   const past = isPastBooking(booking);
@@ -47,7 +49,7 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
   const time = (booking.booking_time || "").slice(0, 5);
 
   const calendarEvent = {
-    title: `${booking.service} — ${biz.business_name || "Booking"}`,
+    title: biz.business_name ? `${booking.service} at ${biz.business_name}` : booking.service,
     description: booking.confirmation_code ? `Confirmation code: ${booking.confirmation_code}` : undefined,
     location: biz.business_address || undefined,
     date: booking.booking_date,
@@ -89,7 +91,7 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
           <p className="flex items-center gap-2 text-muted-foreground">
             <Clock className="h-3.5 w-3.5" />
             {time} · {booking.duration_minutes} min
-            {booking.party_size ? ` · ${booking.party_size} people` : ""}
+            {booking.party_size ? ` · ${booking.party_size} ${booking.party_size > 1 ? "people" : "person"}` : ""}
           </p>
           {biz.business_address && (
             <p className="flex items-center gap-2 text-muted-foreground">
@@ -124,7 +126,7 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
               <RescheduleDialog booking={booking} sessionToken={sessionToken} onDone={onChanged} />
               <AlertDialog onOpenChange={(o) => { if (o) loadQuote(); }}>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-destructive hover:text-destructive">
+                  <Button variant="outline" size="sm" className="min-h-10 gap-1.5 text-destructive hover:text-destructive">
                     <XCircle className="h-3.5 w-3.5" />
                     Cancel
                   </Button>
@@ -133,7 +135,12 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
                     <AlertDialogDescription className={quote?.late && quote.kept > 0 ? "text-destructive font-medium" : undefined}>
-                      {quoteText(quote)}
+                      {quoteError ? (
+                        <span className="block space-y-2">
+                          <span className="block">We couldn't check your cancellation terms. Please try again, or contact {biz.business_name || "the business"}.</span>
+                          <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={loadQuote}>Try again</Button>
+                        </span>
+                      ) : quoteText(quote)}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -145,13 +152,13 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
                 </AlertDialogContent>
               </AlertDialog>
               <Button
-                variant="ghost" size="sm" className="gap-1.5"
+                variant="ghost" size="sm" className="min-h-10 gap-1.5"
                 onClick={() => downloadIcs(calendarEvent, `${booking.service}.ics`)}
               >
                 <CalendarPlus className="h-3.5 w-3.5" />
                 Add to calendar
               </Button>
-              <Button variant="ghost" size="sm" className="gap-1.5" asChild>
+              <Button variant="ghost" size="sm" className="min-h-10 gap-1.5" asChild>
                 <a href={googleCalendarUrl(calendarEvent)} target="_blank" rel="noopener noreferrer">
                   Google Calendar
                 </a>
@@ -160,7 +167,7 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
           )}
 
           {biz.business_address && (
-            <Button variant="ghost" size="sm" className="gap-1.5" asChild>
+            <Button variant="ghost" size="sm" className="min-h-10 gap-1.5" asChild>
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(biz.business_address)}`}
                 target="_blank" rel="noopener noreferrer"
@@ -171,7 +178,7 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
             </Button>
           )}
 
-          <Button variant="ghost" size="sm" className="gap-1.5" asChild>
+          <Button variant="ghost" size="sm" className="min-h-10 gap-1.5" asChild>
             <a href={`/book/${booking.user_id}`}>
               <RotateCcw className="h-3.5 w-3.5" />
               Book again
@@ -179,7 +186,7 @@ const PortalBookingCard = ({ booking, sessionToken, onChanged }: Props) => {
           </Button>
 
           {past && booking.review_token && !booking.review_submitted_at && (
-            <Button variant="ghost" size="sm" className="gap-1.5" asChild>
+            <Button variant="ghost" size="sm" className="min-h-10 gap-1.5" asChild>
               <a href={`/review/${booking.review_token}`}>
                 <Star className="h-3.5 w-3.5" />
                 Leave a review

@@ -18,7 +18,7 @@ export function quoteText(q: CancelQuote | null): string {
 export function cancelResultText(d: { refunded?: number; refund_failed?: boolean; kept?: number; currency?: string }): string {
   const c = d.currency || "GBP";
   const parts: string[] = [];
-  if (d.refund_failed) parts.push("Your refund couldn't be processed automatically — the business has been told and will refund you directly.");
+  if (d.refund_failed) parts.push("Your refund couldn't be processed automatically. The business has been told and will refund you directly.");
   else if (d.refunded) parts.push(`${fmtMoney(d.refunded, c)} has been refunded. It can take 5–10 working days to appear.`);
   if (d.kept) parts.push(`Your ${fmtMoney(d.kept, c)} deposit was non-refundable.`);
   return parts.join(" ");

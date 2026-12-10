@@ -50,13 +50,20 @@ const ManageBooking = () => {
   const [cancelling, setCancelling] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [quote, setQuote] = useState<CancelQuote | null>(null);
+  const [quoteError, setQuoteError] = useState(false);
   const [resultNote, setResultNote] = useState<string>("");
 
   const loadQuote = async () => {
     if (!token) return;
     setQuote(null);
-    const { data } = await supabase.functions.invoke("cancel-booking-client", { body: { token, preview: true } });
-    if (data?.ok) setQuote(data as CancelQuote);
+    setQuoteError(false);
+    try {
+      const { data } = await supabase.functions.invoke("cancel-booking-client", { body: { token, preview: true } });
+      if (data?.ok) setQuote(data as CancelQuote);
+      else setQuoteError(true);
+    } catch {
+      setQuoteError(true);
+    }
   };
 
   useEffect(() => {
@@ -254,7 +261,12 @@ const ManageBooking = () => {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
                       <AlertDialogDescription className={quote?.late && quote.kept > 0 ? "text-destructive font-medium" : "text-muted-foreground"}>
-                        {quoteText(quote)}
+                        {quoteError ? (
+                        <span className="block space-y-2">
+                          <span className="block">We couldn't check your cancellation terms. Please try again, or contact {business.business_name || "the business"}.</span>
+                          <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={loadQuote}>Try again</Button>
+                        </span>
+                      ) : quoteText(quote)}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

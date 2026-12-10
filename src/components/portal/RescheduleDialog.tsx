@@ -85,7 +85,7 @@ const RescheduleDialog = ({ booking, sessionToken, onDone }: Props) => {
         {loadingDays ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
         ) : days.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4">No open days available right now.</p>
+          <p className="text-sm text-muted-foreground py-4">No open days available right now. Please contact {booking.business.business_name || "the business"} to rearrange.</p>
         ) : (
           <div className="space-y-4">
             <div>
@@ -95,7 +95,8 @@ const RescheduleDialog = ({ booking, sessionToken, onDone }: Props) => {
                   <button
                     key={d}
                     onClick={() => setDate(d)}
-                    className={`shrink-0 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                    aria-pressed={date === d}
+                    className={`shrink-0 rounded-lg border min-h-10 px-3 py-2 text-sm transition-colors ${
                       date === d
                         ? "border-primary bg-primary/15 text-foreground"
                         : "border-border text-muted-foreground hover:border-primary/50"
@@ -114,12 +115,13 @@ const RescheduleDialog = ({ booking, sessionToken, onDone }: Props) => {
               ) : slots.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No free times on this day.</p>
               ) : (
-                <div className="grid grid-cols-4 gap-2 max-h-52 overflow-y-auto">
+                <div className="grid grid-cols-3 min-[400px]:grid-cols-4 gap-2 max-h-52 overflow-y-auto">
                   {slots.map((s) => (
                     <button
                       key={s}
                       onClick={() => setTime(s)}
-                      className={`rounded-lg border py-2 text-xs transition-colors ${
+                      aria-pressed={time === s}
+                      className={`rounded-lg border min-h-10 py-2 text-sm transition-colors ${
                         time === s
                           ? "border-primary bg-primary/15 text-foreground"
                           : "border-border text-muted-foreground hover:border-primary/50"
