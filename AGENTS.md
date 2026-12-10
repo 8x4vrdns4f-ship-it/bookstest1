@@ -11,12 +11,11 @@ Structural decisions and conventions for this codebase. Keep each rule to one li
 ## Auth & roles
 
 - Roles live in `user_roles` and are checked with the `has_role` security-definer function; only the platform owner holds `admin`. Why: role columns on profiles invite privilege escalation.
-- Sessions minted for QA with `lovable auth-session` are restored in Playwright via `page.evaluate`, never `add_init_script`. Why: init scripts leak tokens into any origin visited later.
 
 ## Frontend
 
 - Route-level `React.lazy` in `src/App.tsx` with a delayed `PageFallback`. Why: keeps the landing bundle small without a loading-flicker.
-- The homepage alone is light: `Index.tsx` toggles `.theme-light` on `<html>` (CSS-variable overrides in `index.css`), removed on unmount. Why: dialogs/toasts opened there match, and every other page stays dark.
+- Light vs dark is decided only by `ThemeScope` (App.tsx) from `src/lib/lightRoutes.ts` plus a pre-paint guess in `index.html`; light pages reuse `components/landing/ui/*`. Why: one list, no dark flash.
 - Colours, shadows and radii come from the tokens in `src/index.css`; never hardcode colour utilities. Why: dark mode and theming depend on them.
 - Booking calendar-date display uses a dedicated formatter, separate from email formatting. Why: presentation changes must not alter stored dates or email payloads.
 
