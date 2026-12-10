@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Pre-paint guess at the light theme; ThemeScope in App.tsx is the source of truth.
+      (function () { var p = location.pathname; if (!/^\/(dashboard|settings|payments|onboarding|employee-dashboard|admin|book|embed|booking|my-bookings|review|kiosk|\.lovable)(\/|$)/.test(p)) document.documentElement.classList.add("theme-light"); })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BookSuite — Booking Software for Service-Based Businesses</title>

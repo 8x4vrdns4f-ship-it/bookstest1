@@ -1,3 +1,4 @@
+import PageHeader from "@/components/landing/ui/PageHeader";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -10,12 +11,10 @@ const Security = () => (
       path="/security"
     />
     <Navbar />
-    <main className="flex-1 px-6 md:px-16 py-12 max-w-3xl mx-auto text-foreground">
-      <h1 className="text-4xl font-bold mb-2">Security</h1>
-      <p className="text-muted-foreground mb-8">
-        This page is maintained by BookSuite to answer common security questions.
-        It is not an independent certification.
-      </p>
+    <main className="flex-1 text-foreground">
+      <PageHeader eyebrow="Trust" title="Security" description={<>This page is maintained by BookSuite to answer common security questions.
+        It is not an independent certification.</>} />
+      <div className="page-prose mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6 md:py-20 lg:px-8 [&>*]:max-w-[70ch]">
 
       <section className="space-y-6 text-sm leading-relaxed text-muted-foreground">
         <div>
@@ -61,6 +60,7 @@ const Security = () => (
           </p>
         </div>
       </section>
+      </div>
     </main>
     <Footer />
   </div>

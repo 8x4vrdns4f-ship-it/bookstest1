@@ -8,7 +8,7 @@ const steps = [
 ];
 
 const rows = [
-  { label: "Marketplace commission", booksuite: "None", other: "Varies by platform" },
+  { label: "Commission on clients", booksuite: "None", other: "Varies by platform" },
   { label: "Contract", booksuite: "No contract", other: "Varies by platform" },
   { label: "Client relationship", booksuite: "Directly with you", other: "Varies by platform" },
 ];
@@ -36,7 +36,7 @@ export default function Switching() {
               <tr className="border-y border-border bg-secondary text-xs text-muted-foreground">
                 <th className="px-5 py-4 font-medium">Compare</th>
                 <th className="px-3 py-4 font-semibold text-brand-deep">BookSuite</th>
-                <th className="px-5 py-4 font-medium">Marketplace</th>
+                <th className="px-5 py-4 font-medium">Marketplace apps</th>
               </tr>
             </thead>
             <tbody>

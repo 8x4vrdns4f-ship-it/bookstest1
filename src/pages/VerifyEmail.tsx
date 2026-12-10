@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import AuthLogo from "@/components/landing/ui/AuthLogo";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
@@ -163,8 +164,9 @@ const VerifyEmail = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <SEO title="Verify your email — BookSuite" description="Confirm your email to access your BookSuite dashboard." path="/verify-email" noIndex />
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-4 py-16">
-        <Card className="w-full max-w-md bg-card border-border">
+      <main className="auth-page flex flex-1 flex-col items-center justify-center bg-secondary px-4 py-12 md:py-20">
+          <AuthLogo />
+        <Card className="auth-card lp-card w-full max-w-md">
           <CardHeader className="text-center">
             <h1 className="text-2xl font-bold text-foreground">Check your email</h1>
             <CardDescription className="text-muted-foreground">

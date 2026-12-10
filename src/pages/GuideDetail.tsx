@@ -1,6 +1,8 @@
 import { Link, useParams } from "react-router-dom";
 import JsonLd from "@/components/JsonLd";
 import { ArrowLeft } from "lucide-react";
+import Container from "@/components/landing/ui/Container";
+import CtaCard from "@/components/landing/ui/CtaCard";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -955,42 +957,42 @@ const GuideDetail = () => {
       <SEO title={`${guide.title} — BookSuite`} description={guide.description} path={`/guides/${guide.slug}`} />
       <JsonLd data={[articleLd, breadcrumbLd]} />
       <Navbar />
-      <main className="flex-1 px-6 md:px-16 py-12 max-w-3xl mx-auto w-full">
-        <Link to="/guides" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> All guides
-        </Link>
-        <article>
-          <p className="text-xs text-muted-foreground mb-3">{guide.readTime}</p>
-          <h1 className="text-3xl md:text-4xl font-bold mb-4 leading-tight">{guide.title}</h1>
-          <p className="text-lg text-muted-foreground mb-10 leading-relaxed">{guide.description}</p>
-          <div className="prose prose-invert max-w-none prose-headings:font-bold prose-headings:text-foreground prose-h2:text-2xl prose-h2:mt-10 prose-h2:mb-4 prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-strong:text-foreground prose-a:text-primary">
-            {guide.body}
-          </div>
-        </article>
-
-        <section className="mt-14" aria-label="More guides">
-          <h2 className="text-xl font-bold mb-4">More guides</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {moreGuides.map((g) => (
-              <Link
-                key={g.slug}
-                to={`/guides/${g.slug}`}
-                className="block rounded-xl border border-border bg-card/40 p-4 hover:border-primary/40 transition-colors"
-              >
-                <p className="font-semibold text-foreground leading-snug">{g.title}</p>
-                <p className="text-xs text-muted-foreground mt-1">{g.readTime}</p>
+      <main className="flex-1">
+        <header className="border-b border-border bg-secondary">
+          <Container className="py-12 md:py-20">
+            <div className="mx-auto max-w-[70ch]">
+              <Link to="/guides" className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-deep hover:underline">
+                <ArrowLeft size={16} aria-hidden="true" /> All guides
               </Link>
-            ))}
-          </div>
-        </section>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-brand-deep">{guide.readTime}</p>
+              <h1 className="text-balance-safe text-[2rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-foreground md:text-5xl">{guide.title}</h1>
+              <p className="mt-5 text-lg leading-8 text-muted-foreground">{guide.description}</p>
+            </div>
+          </Container>
+        </header>
+        <Container className="py-14 md:py-20">
+          <article className="mx-auto max-w-[70ch]">
+            <div className="guide-prose">
+              {guide.body}
+            </div>
+          </article>
 
-        <div className="mt-16 p-8 rounded-2xl border border-primary/30 bg-primary/5 text-center">
-          <h2 className="text-2xl font-bold mb-3">Try BookSuite free for 30 days</h2>
-          <p className="text-muted-foreground mb-6">All the features above. 30-day free trial; card required, cancel before it ends.</p>
-          <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
-            <Link to="/auth?mode=signup">Start free trial</Link>
-          </Button>
-        </div>
+          <section className="mx-auto mt-16 max-w-[1000px]" aria-label="More guides">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">More guides</h2>
+            <div className="mt-6 grid gap-5 sm:grid-cols-3">
+              {moreGuides.map((g) => (
+                <Link key={g.slug} to={`/guides/${g.slug}`} className="lp-card group block p-6 transition-colors hover:border-primary/50">
+                  <p className="text-xs text-muted-foreground">{g.readTime}</p>
+                  <p className="mt-2 font-semibold leading-snug text-foreground group-hover:text-brand-deep">{g.title}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <div className="mt-16 md:mt-24">
+            <CtaCard title="Try BookSuite free for 30 days" note="All the features above. 30-day free trial; card required, cancel before it ends." buttonLabel="Start free trial" />
+          </div>
+        </Container>
       </main>
       <Footer />
     </div>

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import PageHeader from "@/components/landing/ui/PageHeader";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -39,9 +40,9 @@ const Cookies = () => (
     />
     <Navbar />
 
-    <main className="flex-1 px-6 md:px-16 py-14 max-w-3xl mx-auto text-foreground">
-      <h1 className="text-4xl font-bold mb-2">Cookie policy</h1>
-      <p className="text-muted-foreground mb-10">Last updated: {new Date().getFullYear()}</p>
+    <main className="flex-1 text-foreground">
+      <PageHeader eyebrow="Legal" title="Cookie policy" description={<>Last updated: {new Date().getFullYear()}</>} />
+      <div className="page-prose mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6 md:py-20 lg:px-8 [&>*]:max-w-[70ch]">
 
       <section className="space-y-4 text-sm leading-relaxed text-muted-foreground mb-10">
         <p>
@@ -109,6 +110,7 @@ const Cookies = () => (
           </p>
         </div>
       </section>
+      </div>
     </main>
 
     <Footer />

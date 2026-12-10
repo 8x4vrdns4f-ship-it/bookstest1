@@ -6,6 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import AuthLogo from "@/components/landing/ui/AuthLogo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
@@ -171,8 +172,9 @@ const Auth = () => {
         noIndex
       />
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-4 py-16">
-        <Card className="w-full max-w-md bg-card border-border">
+      <main className="auth-page flex flex-1 flex-col items-center justify-center bg-secondary px-4 py-12 md:py-20">
+          <AuthLogo />
+        <Card className="auth-card lp-card w-full max-w-md">
           <CardHeader className="text-center">
             <h1 className="text-2xl font-bold text-foreground tracking-tight">
               {isForgot ? "Reset your password" : isLogin ? "Sign in to BookSuite" : "Create your BookSuite account"}

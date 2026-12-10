@@ -16,9 +16,9 @@ const NotFound = () => {
         noIndex
       />
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-6 py-20">
-        <div className="text-center max-w-md">
-          <p className="text-sm font-semibold tracking-widest text-primary mb-3">404</p>
+      <main className="flex flex-1 items-center justify-center bg-secondary px-4 py-20 md:py-28">
+        <div className="lp-card w-full max-w-lg px-6 py-12 text-center md:px-10">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-brand-deep">404</p>
           <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
             We couldn't find that page
           </h1>
@@ -26,13 +26,13 @@ const NotFound = () => {
             The link may be out of date or mistyped. Here are a few places to try instead.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button asChild className="shadow-[var(--shadow-glow)]">
+            <Button asChild className="h-12 rounded-xl px-6 font-semibold">
               <Link to="/">Back to home</Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="h-12 rounded-xl px-6 font-semibold">
               <Link to="/pricing">See pricing</Link>
             </Button>
-            <Button asChild variant="ghost">
+            <Button asChild variant="ghost" className="h-12 rounded-xl px-6">
               <Link to="/contact">Contact support</Link>
             </Button>
           </div>

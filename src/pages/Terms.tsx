@@ -1,3 +1,4 @@
+import PageHeader from "@/components/landing/ui/PageHeader";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -10,9 +11,9 @@ const Terms = () => (
       path="/terms"
     />
     <Navbar />
-    <main className="flex-1 px-6 md:px-16 py-12 max-w-3xl mx-auto text-foreground">
-      <h1 className="text-4xl font-bold mb-2">Terms of Service</h1>
-      <p className="text-muted-foreground mb-8">Last updated: 24 October 2026</p>
+    <main className="flex-1 text-foreground">
+      <PageHeader eyebrow="Legal" title="Terms of Service" description={<>Last updated: 24 October 2026</>} />
+      <div className="page-prose mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6 md:py-20 lg:px-8 [&>*]:max-w-[70ch]">
 
       <section className="space-y-6 text-sm leading-relaxed text-muted-foreground">
         <div className="rounded-lg border border-dashed border-border bg-secondary/40 p-4">
@@ -109,6 +110,7 @@ const Terms = () => (
           </p>
         </div>
       </section>
+      </div>
     </main>
     <Footer />
   </div>

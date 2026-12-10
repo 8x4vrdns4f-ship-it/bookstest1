@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PageHeader from "@/components/landing/ui/PageHeader";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -76,12 +77,10 @@ const Contact = () => {
       />
       <Navbar />
 
-      <main className="flex-1 px-6 md:px-16 py-14 max-w-4xl mx-auto w-full text-foreground">
-        <h1 className="text-4xl md:text-5xl font-bold mb-3">Contact us</h1>
-        <p className="text-muted-foreground text-lg mb-10 max-w-2xl">
-          Setup questions, billing, bug reports or feature ideas — send it over and a real
-          person will get back to you.
-        </p>
+      <main className="flex-1 text-foreground">
+        <PageHeader eyebrow="Contact" title="Contact us" description={<>Setup questions, billing, bug reports or feature ideas — send it over and a real
+          person will get back to you.</>} />
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6 md:py-20 lg:px-8 [&>*]:max-w-4xl">
 
         <div className="grid md:grid-cols-[1.4fr_1fr] gap-8 items-start">
           <div className="rounded-[16px] border border-border bg-card p-6">
@@ -174,6 +173,7 @@ const Contact = () => {
               </p>
             </div>
           </aside>
+        </div>
         </div>
       </main>
 

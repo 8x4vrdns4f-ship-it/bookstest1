@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import AuthLogo from "@/components/landing/ui/AuthLogo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Building2, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -185,8 +186,9 @@ const JoinInvite = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <SEO title="Join your team — BookSuite" description="Accept your team invite and join your company on BookSuite." path="/join" noIndex />
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-6 py-12">
-        <Card className="bg-card border-border max-w-md w-full">
+      <main className="auth-page flex flex-1 flex-col items-center justify-center bg-secondary px-4 py-12 md:py-20">
+          <AuthLogo />
+        <Card className="auth-card lp-card w-full max-w-md">
           <CardHeader className="text-center">
             <Building2 className="mx-auto text-primary mb-3" size={34} />
             <CardTitle className="text-foreground">

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import PageHeader from "@/components/landing/ui/PageHeader";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -37,14 +38,12 @@ const About = () => (
     />
     <Navbar />
 
-    <main className="flex-1 px-6 md:px-16 py-14 max-w-3xl mx-auto text-foreground">
-      <h1 className="text-4xl md:text-5xl font-bold mb-4">About BookSuite</h1>
-      <p className="text-muted-foreground text-lg leading-relaxed mb-10">
-        BookSuite is a booking platform for small businesses that are tired of juggling
+    <main className="flex-1 text-foreground">
+      <PageHeader eyebrow="About" title="About BookSuite" description={<>BookSuite is a booking platform for small businesses that are tired of juggling
         phone calls, DMs and a paper diary. Share one link, let customers book the exact
         slot, table or chair they want, take a deposit if you need one, and run the whole
-        day from a single dashboard.
-      </p>
+        day from a single dashboard.</>} />
+      <div className="page-prose mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6 md:py-20 lg:px-8 [&>*]:max-w-[70ch]">
 
       <section className="space-y-6 mb-12">
         <h2 className="text-2xl font-semibold">Why we built it</h2>
@@ -96,6 +95,7 @@ const About = () => (
           <Button asChild variant="outline"><Link to="/contact">Talk to us</Link></Button>
         </div>
       </section>
+      </div>
     </main>
 
     <Footer />

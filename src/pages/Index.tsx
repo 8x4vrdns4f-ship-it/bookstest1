@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect } from "react";
+import { lazy, Suspense } from "react";
 import SEO from "@/components/SEO";
 import JsonLd from "@/components/JsonLd";
 import Navbar from "@/components/Navbar";
@@ -56,13 +56,6 @@ const faqLd = {
 };
 
 const Index = () => {
-  // Light theme is scoped to the homepage: added on mount, removed when leaving.
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("theme-light");
-    return () => root.classList.remove("theme-light");
-  }, []);
-
   return (
     <div className="min-h-screen bg-background">
       <SEO

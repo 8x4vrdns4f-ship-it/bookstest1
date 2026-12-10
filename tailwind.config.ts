@@ -19,6 +19,7 @@ export default {
       colors: {
         "brand-deep": "hsl(var(--brand-deep, 214 76% 48%))",
         "brand-strong": "hsl(var(--brand-strong, 213 91% 56%))",
+        ink: { DEFAULT: "hsl(var(--ink, 222 49% 8%))", foreground: "hsl(var(--ink-foreground, 0 0% 100%))", muted: "hsl(var(--ink-muted, 215 20% 65%))" },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

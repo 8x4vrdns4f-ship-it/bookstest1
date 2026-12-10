@@ -19,7 +19,7 @@ export default function IndustriesRow() {
           <span className="mr-2 text-muted-foreground">Built for</span>
           {industries.map((industry) => (
             <span key={industry.slug} className="contents">
-              <Link className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 font-medium capitalize text-foreground transition-colors hover:border-primary/60 md:min-h-9" to={`/for/${industry.slug}`}>
+              <Link className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 font-medium capitalize text-foreground transition-colors hover:border-primary/60" to={`/for/${industry.slug}`}>
                 {industry.label}
               </Link>
             </span>

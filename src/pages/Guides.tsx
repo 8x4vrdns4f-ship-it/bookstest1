@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import PageHeader from "@/components/landing/ui/PageHeader";
+import Container from "@/components/landing/ui/Container";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -25,39 +27,31 @@ const Guides = () => {
       />
       <JsonLd data={breadcrumbLd} />
       <Navbar />
-      <main className="flex-1 px-6 md:px-16 py-12 max-w-3xl mx-auto w-full">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Back to home
-        </Link>
-        <h1 className="text-3xl md:text-4xl font-bold mb-3">Guides for growing a booking-based business</h1>
-        <p className="text-muted-foreground max-w-2xl mb-10">
-          Short, practical guides on running a service business, from taking deposits to
-          cutting no-shows to embedding a booking widget on your own site.
-        </p>
+      <main className="flex-1">
+        <PageHeader
+          eyebrow="Guides"
+          title="Guides for growing a booking-based business"
+          description={<>Short, practical guides on running a service business, from taking deposits to cutting no-shows to embedding a booking widget on your own site.</>}
+        />
+        <Container className="py-14 md:py-20">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {GUIDES.map((g) => (
+              <Link key={g.slug} to={`/guides/${g.slug}`} className="lp-card group flex flex-col p-6 transition-colors hover:border-primary/50">
+                <p className="mb-3 text-xs text-muted-foreground">{g.readTime}</p>
+                <h2 className="mb-3 text-lg font-semibold leading-snug text-foreground transition-colors group-hover:text-brand-deep">{g.title}</h2>
+                <p className="mb-5 flex-1 text-sm leading-6 text-muted-foreground">{g.excerpt}</p>
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-brand-deep">
+                  Read guide <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {GUIDES.map((g) => (
-            <Link
-              key={g.slug}
-              to={`/guides/${g.slug}`}
-              className="group block rounded-xl border border-border bg-card/40 hover:bg-card/80 hover:border-primary/40 transition-all p-6"
-            >
-              <p className="text-xs text-muted-foreground mb-3">{g.readTime}</p>
-              <h2 className="text-lg font-semibold text-foreground mb-3 leading-snug group-hover:text-primary transition-colors">
-                {g.title}
-              </h2>
-              <p className="text-sm text-muted-foreground leading-relaxed mb-4">{g.excerpt}</p>
-              <span className="inline-flex items-center gap-1 text-sm text-primary font-medium">
-                Read guide <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </Link>
-          ))}
-        </div>
-
-        <div className="mt-12 flex flex-col sm:flex-row gap-4 text-sm">
-          <Link to="/pricing" className="text-primary underline">See pricing</Link>
-          <Link to="/for/barbers" className="text-primary underline">See BookSuite for barbers</Link>
-        </div>
+          <div className="mt-10 flex flex-col gap-2 text-sm sm:flex-row sm:gap-6">
+            <Link to="/pricing" className="inline-flex min-h-11 items-center font-medium text-brand-deep underline underline-offset-4">See pricing</Link>
+            <Link to="/for/barbers" className="inline-flex min-h-11 items-center font-medium text-brand-deep underline underline-offset-4">See BookSuite for barbers</Link>
+          </div>
+        </Container>
       </main>
       <Footer />
     </div>

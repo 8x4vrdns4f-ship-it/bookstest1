@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import AuthLogo from "@/components/landing/ui/AuthLogo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clock, LogOut } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -36,8 +37,9 @@ const PendingApproval = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <SEO title="Waiting for approval — BookSuite" description="Your request to join a company is pending approval." path="/pending-approval" noIndex />
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-6">
-        <Card className="bg-card border-border max-w-md w-full">
+      <main className="auth-page flex flex-1 flex-col items-center justify-center bg-secondary px-4 py-12 md:py-20">
+          <AuthLogo />
+        <Card className="auth-card lp-card w-full max-w-md">
           <CardHeader className="text-center">
             <Clock className="mx-auto text-primary mb-3" size={36} />
             <CardTitle className="text-foreground">
