@@ -13,16 +13,15 @@ const industries = [
 
 export default function IndustriesRow() {
   return (
-    <section className="border-y border-border py-8 md:py-10" aria-label="Industries">
+    <section className="py-8 md:py-10" aria-label="Industries">
       <Container>
-        <p className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm leading-7 text-muted-foreground">
-          <span className="mr-1 text-foreground">Built for</span>
-          {industries.map((industry, index) => (
-            <span key={industry.slug}>
-              <Link className="inline-flex min-h-11 items-center transition-colors hover:text-primary md:min-h-0" to={`/for/${industry.slug}`}>
+        <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
+          <span className="mr-2 text-muted-foreground">Built for</span>
+          {industries.map((industry) => (
+            <span key={industry.slug} className="contents">
+              <Link className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 font-medium capitalize text-foreground transition-colors hover:border-primary/60 md:min-h-9" to={`/for/${industry.slug}`}>
                 {industry.label}
               </Link>
-              {index < industries.length - 1 && <span className="ml-1 text-muted-foreground/50">·</span>}
             </span>
           ))}
         </p>

@@ -109,3 +109,47 @@
     @apply w-1.5 h-1.5 rounded-full;
   }
 }
+
+/* Homepage light theme. Index.tsx adds .theme-light to <html> while the homepage is mounted. */
+.theme-light {
+  --background: 0 0% 100%;
+  --foreground: 222 49% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 49% 8%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 49% 8%;
+  --primary: 210 100% 66%;
+  --primary-foreground: 222 49% 8%;
+  --secondary: 216 33% 97%;
+  --secondary-foreground: 222 49% 8%;
+  --muted: 216 33% 97%;
+  --muted-foreground: 219 15% 37%;
+  --accent: 213 100% 97%;
+  --accent-foreground: 222 49% 8%;
+  --border: 214 24% 92%;
+  --input: 214 22% 86%;
+  --ring: 210 100% 56%;
+  --brand-deep: 214 76% 48%;
+  --brand-strong: 213 91% 56%;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 1px 2px rgb(16 24 40 / 0.04), 0 12px 32px -18px rgb(16 24 40 / 0.14);
+  --shadow-lg: 0 1px 2px rgb(16 24 40 / 0.04), 0 24px 48px -24px rgb(16 24 40 / 0.18);
+  --shadow-soft: 0 1px 2px rgb(16 24 40 / 0.04), 0 12px 32px -18px rgb(16 24 40 / 0.14);
+  color-scheme: light;
+}
+.theme-light a.text-primary,
+.theme-light button.text-primary,
+.theme-light .text-primary.text-sm,
+.theme-light .text-primary.text-xs {
+  color: hsl(var(--brand-deep));
+}
+
+@layer components {
+  .lp-card {
+    @apply rounded-[18px] border border-border bg-card;
+    box-shadow: var(--shadow-soft, var(--shadow-md));
+  }
+  .text-balance-safe {
+    text-wrap: balance;
+  }
+}

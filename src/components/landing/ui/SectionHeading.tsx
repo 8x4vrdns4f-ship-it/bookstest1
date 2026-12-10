@@ -13,9 +13,9 @@ export default function SectionHeading({
 }) {
   return (
     <div className={cn("max-w-2xl", className)}>
-      {eyebrow && <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-primary">{eyebrow}</p>}
-      <h2 className="text-[1.75rem] font-semibold leading-[1.15] tracking-tight text-foreground md:text-[2.5rem]">{title}</h2>
-      {description && <p className="mt-5 max-w-[65ch] text-base leading-7 text-muted-foreground md:text-lg">{description}</p>}
+      {eyebrow && <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-brand-deep">{eyebrow}</p>}
+      <h2 className="text-balance-safe text-[1.875rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground md:text-[2.75rem]">{title}</h2>
+      {description && <p className="mt-4 max-w-[60ch] text-base leading-7 text-muted-foreground md:text-lg">{description}</p>}
     </div>
   );
 }

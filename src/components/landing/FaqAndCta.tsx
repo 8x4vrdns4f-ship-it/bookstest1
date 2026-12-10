@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Plus } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -11,10 +11,12 @@ export default function FaqAndCta() {
   const faqs = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ q: t(`faq.q${i}`), a: t(`faq.a${i}`) }));
 
   return (
-    <Section className="border-t border-border pb-20 md:pb-24">
+    <>
+    <Section className="bg-secondary">
       <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
         <div>
-          <h2 className="text-[1.75rem] font-semibold tracking-tight text-foreground md:text-[2.5rem]">{t("faq.title")}</h2>
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-brand-deep">FAQ</p>
+          <h2 className="text-balance-safe text-[1.875rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground md:text-[2.75rem]">{t("faq.title")}</h2>
           <p className="mt-5 max-w-[45ch] text-base leading-7 text-muted-foreground">
             {t("faq.sub")} <a className="inline-flex min-h-11 items-center text-primary hover:underline" href="mailto:help@booksuite.online">help@booksuite.online</a>.
           </p>
@@ -23,8 +25,9 @@ export default function FaqAndCta() {
           <Accordion type="single" collapsible className="w-full border-t border-border">
             {faqs.map((faq, index) => (
               <AccordionItem key={faq.q} value={`item-${index}`} className="border-border">
-                <AccordionTrigger className="min-h-11 gap-6 py-5 text-left text-base font-medium hover:no-underline">
+                <AccordionTrigger className="min-h-11 gap-6 py-5 text-left text-base font-semibold hover:no-underline [&>svg:last-child]:hidden">
                   {faq.q}
+                  <Plus className="faq-plus h-4 w-4 shrink-0 text-muted-foreground transition-transform" aria-hidden="true" />
                 </AccordionTrigger>
                 <AccordionContent className="max-w-[65ch] pb-6 pr-8 text-base leading-7 text-muted-foreground">
                   {faq.a}
@@ -40,13 +43,17 @@ export default function FaqAndCta() {
         </div>
       </div>
 
-      <div className="mt-20 border-t border-border pt-20 text-center md:mt-28 md:pt-24">
-        <h2 className="mx-auto max-w-3xl text-3xl font-semibold tracking-tight text-foreground md:text-4xl">{t("cta.title")}</h2>
-        <Button asChild size="lg" className="mt-8 h-11 px-7 font-semibold">
+    </Section>
+    <Section>
+      <div className="relative overflow-hidden rounded-[28px] bg-[#0b1220] px-6 py-16 text-center md:py-24">
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-72 w-[42rem] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/30 blur-3xl" />
+        <h2 className="text-balance-safe relative mx-auto max-w-3xl text-3xl font-bold tracking-tight text-white md:text-[2.75rem] md:leading-[1.15]">{t("cta.title")}</h2>
+        <Button asChild size="lg" className="relative mt-8 h-12 rounded-xl px-7 font-semibold">
           <Link to="/auth?mode=signup">{t("hero.try")}</Link>
         </Button>
-        <TrialLine className="mt-4" />
+        <TrialLine className="relative mt-4 text-slate-400" />
       </div>
     </Section>
+    </>
   );
 }

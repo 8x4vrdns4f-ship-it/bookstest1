@@ -36,7 +36,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="py-4 md:py-5">
+    <nav className={isHome ? "sticky top-0 z-40 border-b border-border bg-background/85 py-3 backdrop-blur-md" : "py-4 md:py-5"}>
       <Container className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {!isHome && (
@@ -60,7 +60,7 @@ const Navbar = () => {
           <a
             href={isLoggedIn ? "/dashboard" : "/auth?mode=login"}
             onClick={isLoggedIn ? handleDashboardClick : undefined}
-            className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:text-primary sm:px-4"
+            className={`inline-flex min-h-11 items-center rounded-lg border ${isHome ? "border-input bg-card" : "border-border"} px-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:text-primary sm:px-4`}
           >
             {isLoggedIn ? t("nav.dashboard") : t("nav.login")}
           </a>

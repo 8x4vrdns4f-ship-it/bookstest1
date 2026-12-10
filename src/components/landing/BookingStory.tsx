@@ -3,7 +3,6 @@ import calendarShot from "@/assets/shot-calendar.jpg";
 import widgetShotAsset from "@/assets/shot-widget.jpg.asset.json";
 import Section from "./ui/Section";
 import SectionHeading from "./ui/SectionHeading";
-import BrowserFrame from "./ui/BrowserFrame";
 
 const steps = [
   {
@@ -40,21 +39,22 @@ const steps = [
 
 export default function BookingStory() {
   return (
-    <Section>
+    <Section className="border-y border-border bg-secondary">
       <SectionHeading
+        eyebrow="How it works"
         title="How a booking works"
         description="A clear path from a client's request to a confirmed visit, with you approving every booking."
       />
       <div className="mt-14 space-y-16 md:mt-20 md:space-y-24">
         {steps.map((step, index) => (
-          <article key={step.number} className="grid items-center gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
+          <article key={step.number} className="grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
             <div className={index % 2 === 1 ? "lg:order-2" : undefined}>
-              <span className="text-sm font-semibold tracking-wide text-primary">{step.number}</span>
-              <h3 className="mt-3 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{step.title}</h3>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">{index + 1}</span>
+              <h3 className="mt-5 text-2xl font-bold tracking-tight text-foreground md:text-[1.75rem]">{step.title}</h3>
               <p className="mt-4 max-w-[52ch] text-base leading-7 text-muted-foreground">{step.text}</p>
             </div>
-            <BrowserFrame label={step.label} className={index % 2 === 1 ? "lg:order-1" : undefined}>
-              <div className={index === 0 ? "bg-background/40 px-8 py-5 sm:px-16" : "bg-background/40"}>
+            <div className={`rounded-[22px] bg-gradient-to-br from-accent to-primary/20 p-4 shadow-[var(--shadow-soft)] sm:p-6 ${index % 2 === 1 ? "lg:order-1" : ""}`}>
+              <div className={index === 0 ? "overflow-hidden rounded-xl bg-[#0b1220] px-8 py-5 sm:px-16" : "overflow-hidden rounded-xl"} aria-label={step.label}>
                 <img
                   src={step.image}
                   alt={step.alt}
@@ -62,10 +62,10 @@ export default function BookingStory() {
                   height={step.height}
                   loading="lazy"
                   decoding="async"
-                  className={index === 0 ? "mx-auto block max-h-[520px] w-auto max-w-full rounded-lg" : "block h-auto w-full"}
+                  className={index === 0 ? "mx-auto block max-h-[400px] w-auto max-w-full rounded-lg" : "block h-auto w-full"}
                 />
               </div>
-            </BrowserFrame>
+            </div>
           </article>
         ))}
       </div>

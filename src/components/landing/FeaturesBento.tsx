@@ -4,10 +4,18 @@ import DemoBookingWidget from "./DemoBookingWidget";
 import Section from "./ui/Section";
 import SectionHeading from "./ui/SectionHeading";
 
+function IconBox({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-brand-deep">
+      <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+    </span>
+  );
+}
+
 function FeatureTile({ icon: Icon, title, text, className = "" }: { icon: LucideIcon; title: string; text: string; className?: string }) {
   return (
-    <article className={`rounded-2xl border border-border bg-card/40 p-6 transition-colors hover:border-border/80 hover:bg-card/60 ${className}`}>
-      <Icon className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+    <article className={`lp-card p-6 transition-colors hover:border-primary/40 ${className}`}>
+      <IconBox icon={Icon} />
       <h3 className="mt-5 text-lg font-semibold text-foreground">{title}</h3>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">{text}</p>
     </article>
@@ -16,21 +24,23 @@ function FeatureTile({ icon: Icon, title, text, className = "" }: { icon: Lucide
 
 export default function FeaturesBento() {
   return (
-    <Section className="border-t border-border">
+    <Section>
       <SectionHeading
         eyebrow="Everything in one place"
         title="The tools your day depends on"
         description="Take bookings online, organise your team and give clients an easy way to manage their appointments."
       />
       <div className="mt-12 grid gap-5 lg:grid-cols-12">
-        <article id="try-demo" className="rounded-2xl border border-border bg-card/40 p-6 md:p-8 lg:col-span-7 lg:row-span-2">
-          <CalendarRange className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+        <article id="try-demo" className="lp-card p-6 md:p-8 lg:col-span-7 lg:row-span-2">
+          <IconBox icon={CalendarRange} />
           <h3 className="mt-5 text-xl font-semibold text-foreground">Your booking page and embeddable widget</h3>
           <p className="mt-3 max-w-[55ch] text-sm leading-6 text-muted-foreground">
             Clients choose a service, person and available time. Try the sample booking flow below. Nothing is saved or sent.
           </p>
-          <div className="mx-auto mt-7 max-w-md">
-            <DemoBookingWidget embedded />
+          <div className="mt-7 rounded-2xl bg-secondary p-4 sm:p-8">
+            <div className="mx-auto max-w-md">
+              <DemoBookingWidget embedded />
+            </div>
           </div>
         </article>
         <FeatureTile

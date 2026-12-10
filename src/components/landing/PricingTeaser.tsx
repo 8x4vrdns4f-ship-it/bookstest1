@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TIER_LIMITS, type Tier } from "@/lib/tierLimits";
 import Section from "./ui/Section";
@@ -32,17 +32,17 @@ export default function PricingTeaser() {
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
 
   return (
-    <Section className="border-t border-border">
+    <Section className="bg-secondary">
       <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-        <SectionHeading title="Simple plans that grow with you" description="Start with a 30-day free trial, then choose the capacity and tools your business needs." />
-        <div className="inline-flex w-fit rounded-xl border border-border bg-card/40 p-1" aria-label="Billing frequency">
+        <SectionHeading eyebrow="Pricing" title="Simple plans that grow with you" description="Start with a 30-day free trial, then choose the capacity and tools your business needs." />
+        <div className="inline-flex w-fit rounded-full border border-border bg-card p-1" aria-label="Billing frequency">
           {(["monthly", "annual"] as const).map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={billing === option}
               onClick={() => setBilling(option)}
-              className={`min-h-11 rounded-lg px-4 text-sm font-medium capitalize transition-colors ${billing === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`min-h-11 rounded-full px-5 text-sm font-medium capitalize transition-colors ${billing === option ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
             >
               {option}{option === "annual" && <span className="ml-2 text-xs opacity-80">2 months free</span>}
             </button>
@@ -56,20 +56,24 @@ export default function PricingTeaser() {
           const features = [...capacityLines(tier), ...extras];
           const price = billing === "monthly" ? limits.monthlyPriceGbp : limits.yearlyPriceGbp;
           return (
-            <article key={tier} className={`flex flex-col rounded-2xl border bg-card/40 p-6 md:p-8 ${popular ? "border-primary/50" : "border-border"}`}>
+            <article key={tier} className={`flex flex-col rounded-[18px] bg-card p-6 md:p-8 ${popular ? "border-2 border-primary shadow-[0_20px_48px_-24px_hsl(var(--primary)/0.6)]" : "border border-border shadow-[var(--shadow-soft)]"}`}>
               <div className="flex min-h-6 items-center justify-between gap-3">
                 <h3 className="text-xl font-semibold text-foreground">{limits.name}</h3>
-                {popular && <span className="text-xs font-semibold text-primary">Most popular</span>}
+                {popular && <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">Most popular</span>}
               </div>
-              <p className="mt-6 text-4xl font-semibold tracking-tight text-foreground">
+              <p className="mt-6 text-5xl font-extrabold tracking-tight text-foreground">
                 £{price.toLocaleString("en-GB")}
                 <span className="ml-1 text-base font-normal text-muted-foreground">/{billing === "monthly" ? "mo" : "yr"}</span>
               </p>
               <p className="mt-2 text-sm text-muted-foreground">{billing === "monthly" ? "Billed monthly" : "12 months for the price of 10"}</p>
               <ul className="mt-7 flex-1 space-y-3 text-sm leading-6 text-muted-foreground">
-                {features.map((feature) => <li key={feature}>{feature}</li>)}
+                {features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2.5">
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-brand-deep" strokeWidth={2} aria-hidden="true" />{feature}
+                  </li>
+                ))}
               </ul>
-              <Button asChild variant={popular ? "default" : "outline"} className="mt-8 h-11 w-full">
+              <Button asChild variant={popular ? "default" : "outline"} className="mt-8 h-12 w-full rounded-xl font-semibold">
                 <Link to="/auth?mode=signup">Start 30-day free trial</Link>
               </Button>
             </article>
