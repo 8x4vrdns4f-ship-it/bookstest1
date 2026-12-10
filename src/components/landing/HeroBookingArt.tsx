@@ -57,7 +57,7 @@ export default function HeroBookingArt() {
       </div>
 
       {/* Desktop composition */}
-      <div className="relative hidden h-[580px] lg:block">
+      <div className="relative hidden h-[530px] lg:block">
         <div className="absolute inset-y-6 left-8 right-6 rounded-[28px] border border-border bg-gradient-to-br from-accent to-secondary" />
         <div className="absolute right-6 top-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground shadow-[var(--shadow-soft)]">
           <Mail className="h-3.5 w-3.5 text-brand-deep" /> Confirmation email sent to Jordan

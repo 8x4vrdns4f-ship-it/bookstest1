@@ -19,7 +19,7 @@ export default function HomeHero() {
   const trust = ["30-day free trial", "Card required", "Cancel any time", "Plans from £25/mo"];
 
   return (
-    <section id="homepage-hero" className="relative overflow-hidden pb-[72px] pt-10 md:pb-28 md:pt-20">
+    <section id="homepage-hero" className="relative overflow-hidden pb-[72px] pt-10 md:pb-14 md:pt-20">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="absolute -right-40 -top-40 h-[640px] w-[640px] rounded-full bg-primary/10 blur-3xl" />
         <div
