@@ -82,16 +82,17 @@ const Pricing = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.info("Please sign up or log in to subscribe");
-        navigate("/auth");
+        setLoading(null);
+        navigate("/auth?mode=signup");
         return;
       }
       const { data, error } = await supabase.functions.invoke("create-checkout", { body: { tier, mode, billing } });
       if (error) throw error;
-      if (data?.url) window.open(data.url, "_blank");
+      if (data?.url) window.location.assign(data.url);
       else throw new Error("No checkout URL returned");
-    } catch (e: any) {
-      toast.error(e.message || "Could not start checkout");
-    } finally {
+    } catch (e) {
+      console.error(e);
+      toast.error("Couldn't open checkout. Please try again.");
       setLoading(null);
     }
   };

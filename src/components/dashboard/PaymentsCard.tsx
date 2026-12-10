@@ -67,8 +67,10 @@ const PaymentsCard = ({ userId }: { userId: string }) => {
   };
 
   const openStripeDashboard = async () => {
+    const win = window.open("", "_blank");
     setActionLoading(true);
     try {
+      if (win) win.opener = null;
       const headers = await getConnectAuthHeaders();
       const { data, error } = await supabase.functions.invoke("connect-dashboard-link", {
         body: { environment: getStripeEnvironment() },
@@ -77,8 +79,11 @@ const PaymentsCard = ({ userId }: { userId: string }) => {
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).error);
       if (!(data as any)?.url) throw new Error("Stripe returned no dashboard link.");
-      window.open((data as any).url, "_blank");
+      const url = (data as any).url;
+      if (win) win.location.href = url;
+      else window.location.assign(url);
     } catch (e: any) {
+      if (win) win.close();
       toast.error(getConnectErrorMessage(e, "Could not open Stripe dashboard."));
     } finally {
       setActionLoading(false);
