@@ -20,6 +20,14 @@ const Pricing = () => {
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
 
   useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setLoading(null);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
+  useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => setSignedIn(!!session));
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) =>
       setSignedIn(!!session)

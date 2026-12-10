@@ -63,6 +63,20 @@ describe("Safari payment links", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it("re-enables checkout buttons when restored from the back/forward cache", async () => {
+    mocks.invoke.mockResolvedValue({ data: { url: "https://checkout.stripe.com/test" }, error: null });
+    subscribe();
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith("https://checkout.stripe.com/test"));
+    expect(screen.getByRole("button", { name: "pricing.loading" })).toBeDisabled();
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: false }));
+    expect(screen.getByRole("button", { name: "pricing.loading" })).toBeDisabled();
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    for (const button of screen.getAllByRole("button", { name: /pricing\.(get|start_trial)/ })) {
+      expect(button).toBeEnabled();
+    }
+    expect(screen.queryByRole("button", { name: "pricing.loading" })).toBeNull();
+  });
+
   it.each([
     { data: null, error: new Error("private server details") },
     { data: {}, error: null },
