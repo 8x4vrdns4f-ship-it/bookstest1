@@ -37,6 +37,7 @@ const EmployeeDashboard = () => {
   const [employee, setEmployee] = useState<EmployeeRecord | null>(null);
   const [email, setEmail] = useState("");
   const [companyName, setCompanyName] = useState("");
+  const [currency, setCurrency] = useState("GBP");
   const [bookings, setBookings] = useState<EmployeeBooking[]>([]);
   const [shifts, setShifts] = useState<EmployeeShift[]>([]);
   const [pastShifts, setPastShifts] = useState<EmployeeShift[]>([]);
@@ -76,7 +77,7 @@ const EmployeeDashboard = () => {
     const weekAgoISO = shiftISO(-7);
 
     const [bizRes, bkRes, shiftRes, pastShiftRes, toRes, notifRes, reviewRes] = await Promise.all([
-      supabase.from("business_settings").select("business_name").eq("user_id", emp.user_id).maybeSingle(),
+      supabase.from("business_settings").select("business_name, currency").eq("user_id", emp.user_id).maybeSingle(),
       supabase
         .from("bookings")
         .select("id, booking_date, booking_time, duration_minutes, client_name, client_email, service, status, notes, party_size, service_price")
@@ -123,6 +124,7 @@ const EmployeeDashboard = () => {
     const past = (pastShiftRes.data as EmployeeShift[]) || [];
 
     setCompanyName(bizRes.data?.business_name || "Your company");
+    setCurrency(bizRes.data?.currency || "GBP");
     setBookings(allBookings);
     setShifts((shiftRes.data as EmployeeShift[]) || []);
     setPastShifts(past);
@@ -206,7 +208,8 @@ const EmployeeDashboard = () => {
   const updateStatus = async (id: string, status: string) => {
     const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
     if (error) {
-      toast({ title: "Couldn't update booking", description: error.message, variant: "destructive" });
+      console.error(error);
+      toast({ title: "Couldn't update this booking. Please try again.", variant: "destructive" });
       return;
     }
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
@@ -220,12 +223,13 @@ const EmployeeDashboard = () => {
     const note = `${booking.notes ? `${booking.notes}\n` : ""}[${stamp}] ${employee?.name ?? "Staff"} is running late.`;
     const { error } = await supabase.from("bookings").update({ notes: note }).eq("id", id);
     if (error) {
-      toast({ title: "Couldn't flag", description: error.message, variant: "destructive" });
+      console.error(error);
+      toast({ title: "Couldn't add the note. Please try again.", variant: "destructive" });
       return;
     }
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, notes: note } : b)));
     setSelected((prev) => (prev && prev.id === id ? { ...prev, notes: note } : prev));
-    toast({ title: "Manager notified", description: "A note was added to this booking." });
+    toast({ title: "Marked as running late", description: "A note was added to this booking for your manager." });
   };
 
   const markAllRead = async () => {
@@ -263,7 +267,7 @@ const EmployeeDashboard = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEO
-        title="Employee Dashboard — BookSuite"
+        title="Employee Dashboard | BookSuite"
         description="Your BookSuite employee view: today's appointments, your shifts and your profile."
         path="/employee-dashboard"
         noIndex
@@ -333,6 +337,7 @@ const EmployeeDashboard = () => {
 
             <BookingDetailSheet
               booking={selected}
+              currency={currency}
               open={sheetOpen}
               onOpenChange={setSheetOpen}
               onStatusChange={updateStatus}
