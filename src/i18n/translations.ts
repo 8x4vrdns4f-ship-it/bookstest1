@@ -104,7 +104,7 @@ const en: Dict = {
 
   // Hero
   "hero.headline": "Take bookings, deposits and payments without the back-and-forth",
-  "hero.tagline": "One booking platform for your website and ours, so clients can request a time and pay online.",
+  "hero.tagline": "Clients request a time and pay online, from your website or your own BookSuite page. You accept, and the deposit is charged.",
   "hero.try": "Start 30-day free trial",
   "hero.pricing": "See pricing",
   "hero.join": "Staff member joining a company?",

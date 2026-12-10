@@ -2,13 +2,30 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TIER_LIMITS, type Tier } from "@/lib/tierLimits";
 import Section from "./ui/Section";
 import SectionHeading from "./ui/SectionHeading";
 
-const plans = [
-  { name: "Silver", monthly: 25, features: ["Up to 100 bookings/mo", "3 staff members", "Unlimited services", "Basic analytics"] },
-  { name: "Gold", monthly: 59, popular: true, features: ["Up to 500 bookings/mo", "Up to 10 staff members", "Reviews, waitlist & email campaigns", "Advanced analytics"] },
-  { name: "Platinum", monthly: 199, features: ["Unlimited bookings", "Unlimited staff members", "No BookSuite booking fees", "API access"] },
+/**
+ * Wording only. Every number on the card comes from TIER_LIMITS so the teaser
+ * can never drift from the real plans. Silver's copy has no "Up to" prefix.
+ */
+const STAFF_PREFIX: Record<Tier, string> = { silver: "", gold: "Up to ", platinum: "" };
+
+const capacityLines = (tier: Tier) => {
+  const { bookingsPerMonth, staff } = TIER_LIMITS[tier];
+  return [
+    bookingsPerMonth === null ? "Unlimited bookings" : `Up to ${bookingsPerMonth} bookings/mo`,
+    staff === null
+      ? "Unlimited staff members"
+      : `${STAFF_PREFIX[tier]}${staff} staff member${staff === 1 ? "" : "s"}`,
+  ];
+};
+
+const plans: { tier: Tier; popular?: boolean; extras: string[] }[] = [
+  { tier: "silver", extras: ["Unlimited services", "Basic analytics"] },
+  { tier: "gold", popular: true, extras: ["Reviews, waitlist & email campaigns", "Advanced analytics"] },
+  { tier: "platinum", extras: ["No BookSuite booking fees", "API access"] },
 ];
 
 export default function PricingTeaser() {
@@ -34,25 +51,30 @@ export default function PricingTeaser() {
       </div>
 
       <div className="mt-12 grid gap-5 lg:grid-cols-3">
-        {plans.map((plan) => (
-          <article key={plan.name} className={`flex flex-col rounded-2xl border bg-card/40 p-6 md:p-8 ${plan.popular ? "border-primary/50" : "border-border"}`}>
-            <div className="flex min-h-6 items-center justify-between gap-3">
-              <h3 className="text-xl font-semibold text-foreground">{plan.name}</h3>
-              {plan.popular && <span className="text-xs font-semibold text-primary">Most popular</span>}
-            </div>
-            <p className="mt-6 text-4xl font-semibold tracking-tight text-foreground">
-              £{(billing === "monthly" ? plan.monthly : plan.monthly * 10).toLocaleString("en-GB")}
-              <span className="ml-1 text-base font-normal text-muted-foreground">/{billing === "monthly" ? "mo" : "yr"}</span>
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">{billing === "monthly" ? "Billed monthly" : "12 months for the price of 10"}</p>
-            <ul className="mt-7 flex-1 space-y-3 text-sm leading-6 text-muted-foreground">
-              {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
-            </ul>
-            <Button asChild variant={plan.popular ? "default" : "outline"} className="mt-8 h-11 w-full">
-              <Link to="/auth?mode=signup">Start 30-day free trial</Link>
-            </Button>
-          </article>
-        ))}
+        {plans.map(({ tier, popular, extras }) => {
+          const limits = TIER_LIMITS[tier];
+          const features = [...capacityLines(tier), ...extras];
+          const price = billing === "monthly" ? limits.monthlyPriceGbp : limits.yearlyPriceGbp;
+          return (
+            <article key={tier} className={`flex flex-col rounded-2xl border bg-card/40 p-6 md:p-8 ${popular ? "border-primary/50" : "border-border"}`}>
+              <div className="flex min-h-6 items-center justify-between gap-3">
+                <h3 className="text-xl font-semibold text-foreground">{limits.name}</h3>
+                {popular && <span className="text-xs font-semibold text-primary">Most popular</span>}
+              </div>
+              <p className="mt-6 text-4xl font-semibold tracking-tight text-foreground">
+                £{price.toLocaleString("en-GB")}
+                <span className="ml-1 text-base font-normal text-muted-foreground">/{billing === "monthly" ? "mo" : "yr"}</span>
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{billing === "monthly" ? "Billed monthly" : "12 months for the price of 10"}</p>
+              <ul className="mt-7 flex-1 space-y-3 text-sm leading-6 text-muted-foreground">
+                {features.map((feature) => <li key={feature}>{feature}</li>)}
+              </ul>
+              <Button asChild variant={popular ? "default" : "outline"} className="mt-8 h-11 w-full">
+                <Link to="/auth?mode=signup">Start 30-day free trial</Link>
+              </Button>
+            </article>
+          );
+        })}
       </div>
 
       <p className="mt-8 max-w-[75ch] text-sm leading-6 text-muted-foreground">
