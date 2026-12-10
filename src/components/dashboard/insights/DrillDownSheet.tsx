@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,12 +26,16 @@ export default function DrillDownSheet({
   onExport: (rows: InsightBooking[], title: string) => void;
 }) {
   const isMobile = useIsMobile();
+  // Keep showing the last list while the sheet animates closed.
+  const lastRef = useRef<DrillDown>(null);
+  if (drill) lastRef.current = drill;
+  const shown = drill ?? lastRef.current;
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: "date" | "amount"; dir: 1 | -1 }>({ key: "date", dir: -1 });
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = (drill?.rows ?? []).filter(
+    const list = (shown?.rows ?? []).filter(
       (b) => !q || (b.client_name ?? "").toLowerCase().includes(q) || (b.client_email ?? "").toLowerCase().includes(q),
     );
     return list.sort((a, b) =>
@@ -39,7 +43,7 @@ export default function DrillDownSheet({
         ? (bookingNet(a) - bookingNet(b)) * sort.dir
         : `${a.booking_date}${a.booking_time}`.localeCompare(`${b.booking_date}${b.booking_time}`) * sort.dir,
     );
-  }, [drill, search, sort]);
+  }, [shown, search, sort]);
 
   const toggle = (key: "date" | "amount") => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : -1 }));
   const arrow = (key: string) => (sort.key === key ? (sort.dir === -1 ? " ↓" : " ↑") : "");
@@ -47,13 +51,14 @@ export default function DrillDownSheet({
   return (
     <Sheet open={!!drill} onOpenChange={(o) => { if (!o) { onClose(); setSearch(""); } }}>
       <SheetContent
+        onOpenAutoFocus={(e) => e.preventDefault()}
         side={isMobile ? "bottom" : "right"}
         className={isMobile ? "max-h-[88vh] overflow-y-auto rounded-t-2xl p-4" : "w-full sm:max-w-2xl overflow-y-auto"}
       >
         <SheetHeader>
-          <SheetTitle>{drill?.title}</SheetTitle>
+          <SheetTitle>{shown?.title}</SheetTitle>
           <SheetDescription>
-            {drill?.rows.length ?? 0} booking{drill?.rows.length === 1 ? "" : "s"}
+            {shown?.rows.length ?? 0} booking{shown?.rows.length === 1 ? "" : "s"}
           </SheetDescription>
         </SheetHeader>
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -66,7 +71,7 @@ export default function DrillDownSheet({
           />
           <Button variant="outline" className="h-10" onClick={() => toggle("date")}>Date{arrow("date")}</Button>
           <Button variant="outline" className="h-10" onClick={() => toggle("amount")}>Amount{arrow("amount")}</Button>
-          <Button variant="outline" className="h-10" disabled={!rows.length} onClick={() => drill && onExport(rows, drill.title)}>
+          <Button variant="outline" className="h-10" disabled={!rows.length} onClick={() => shown && onExport(rows, shown.title)}>
             <Download className="h-4 w-4 mr-2" />
             Export these
           </Button>
