@@ -1,59 +1,52 @@
 import { useEffect, useMemo, useState } from "react";
+import { addDays, format, isSameDay, parseISO, startOfWeek } from "date-fns";
+import { AlertTriangle, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Info, Pencil, Printer, Repeat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { TimeField } from "@/components/ui/date-time-fields";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SectionCard from "@/components/app/SectionCard";
 import EmptyState from "@/components/app/EmptyState";
 import ListSkeleton from "@/components/app/ListSkeleton";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, ChevronLeft, ChevronRight, Repeat, Info, Pencil } from "lucide-react";
-import { addDays, format, parseISO, startOfWeek, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
+import { bookingCoverageReason, countsForCoverage, DAY_KEYS, formatHours, onApprovedLeave, shiftHours, teamHoursForDate, ymd, type BookingLike, type DayHours, type ShiftLike, type TimeOffLike } from "@/lib/shiftsMath";
 import AddEmployeeDialog from "./AddEmployeeDialog";
 import WeeklyScheduleEditor, { Schedule, WEEKDAYS } from "./WeeklyScheduleEditor";
+import ShiftCellDialog, { type ShiftEmployee } from "./shifts/ShiftCellDialog";
+import CopyWeekDialog from "./shifts/CopyWeekDialog";
 
-interface Employee { id: string; name: string; position: string | null }
-interface Shift { id: string; employee_id: string; shift_date: string; start_time: string; end_time: string; is_override: boolean }
-interface TimeOff { employee_id: string; start_date: string; end_date: string }
-type DayHours = { open: string; close: string; closed: boolean };
-
-const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const ymd = (d: Date) => format(d, "yyyy-MM-dd");
 const todayStr = () => ymd(new Date());
-const hrs = (s: string, e: string) => {
-  const [a, b] = s.split(":").map(Number); const [c, d] = e.split(":").map(Number);
-  return Math.max(0, (c * 60 + d - (a * 60 + b)) / 60);
-};
-const fmtH = (n: number) => (Number.isInteger(n) ? `${n}h` : `${n.toFixed(1)}h`);
-const short = (t: string) => t.slice(0, 5).replace(/^0/, "").replace(":00", "");
+const short = (time: string) => time.slice(0, 5).replace(/^0/, "").replace(":00", "");
 
-export const describeUsualWeek = (s?: Schedule | null) => {
-  if (!s || !s.weekdays.length) return "No usual week set";
-  const days = WEEKDAYS.filter((d) => s.weekdays.includes(d.v)).map((d) => d.l).join(", ");
-  const weekly = hrs(s.start_time, s.end_time) * s.weekdays.length;
-  return `${days} · ${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)} · ${fmtH(weekly)}/week`;
+export const describeUsualWeek = (schedule?: Schedule | null) => {
+  if (!schedule || !schedule.weekdays.length) return "No usual week set";
+  const days = WEEKDAYS.filter((day) => schedule.weekdays.includes(day.v)).map((day) => day.l).join(", ");
+  const weekly = shiftHours(schedule.start_time, schedule.end_time) * schedule.weekdays.length;
+  return `${days} · ${schedule.start_time.slice(0, 5)}–${schedule.end_time.slice(0, 5)} · ${formatHours(weekly)}/week`;
 };
 
 const ShiftsView = ({ userId }: { userId: string }) => {
   const { toast } = useToast();
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [employees, setEmployees] = useState<ShiftEmployee[]>([]);
+  const [shifts, setShifts] = useState<ShiftLike[]>([]);
   const [schedules, setSchedules] = useState<Record<string, Schedule>>({});
-  const [timeOff, setTimeOff] = useState<TimeOff[]>([]);
+  const [timeOff, setTimeOff] = useState<TimeOffLike[]>([]);
+  const [bookings, setBookings] = useState<BookingLike[]>([]);
   const [hours, setHours] = useState<Record<string, DayHours> | null>(null);
   const [closedDates, setClosedDates] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
-  const [usualFor, setUsualFor] = useState<Employee | null>(null);
-  const [cell, setCell] = useState<{ emp: Employee; date: string } | null>(null);
+  const [usualFor, setUsualFor] = useState<ShiftEmployee | null>(null);
+  const [cell, setCell] = useState<{ emp: ShiftEmployee; date: string } | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [coverageDate, setCoverageDate] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState(todayStr);
+  const [showExplainer, setShowExplainer] = useState(false);
 
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
-  const from = ymd(days[0]); const to = ymd(days[6]);
+  const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
+  const from = ymd(days[0]);
+  const to = ymd(days[6]);
 
   useEffect(() => {
     (async () => {
@@ -64,49 +57,95 @@ const ShiftsView = ({ userId }: { userId: string }) => {
 
   const load = async () => {
     setLoading(true);
-    const [emp, sh, sc, to_, bs, ov] = await Promise.all([
+    const [emp, sh, sc, leave, bs, ov, bk] = await Promise.all([
       supabase.from("employees").select("id, name, position").eq("user_id", userId).order("name"),
       supabase.from("employee_shifts").select("id, employee_id, shift_date, start_time, end_time, is_override").eq("user_id", userId).gte("shift_date", from).lte("shift_date", to),
       supabase.from("employee_schedules").select("id, employee_id, weekdays, start_time, end_time, effective_from").eq("user_id", userId),
       supabase.from("time_off_requests").select("employee_id, start_date, end_date").eq("user_id", userId).eq("status", "approved").lte("start_date", to).gte("end_date", from),
       supabase.from("business_settings").select("working_hours").eq("user_id", userId).maybeSingle(),
       supabase.from("date_overrides").select("override_date, closed").eq("user_id", userId).gte("override_date", from).lte("override_date", to),
+      supabase.from("bookings").select("id, booking_date, booking_time, duration_minutes, assigned_employee_id, client_name, service, status").eq("user_id", userId).gte("booking_date", from).lte("booking_date", to).not("status", "in", "(cancelled,declined,expired)").order("booking_time"),
     ]);
-    setEmployees((emp.data as Employee[]) || []);
-    setShifts((sh.data as Shift[]) || []);
-    const m: Record<string, Schedule> = {};
-    (sc.data || []).forEach((s) => { m[s.employee_id] = s as Schedule; });
-    setSchedules(m);
-    setTimeOff((to_.data as TimeOff[]) || []);
+    setEmployees((emp.data as ShiftEmployee[]) || []);
+    setShifts((sh.data as ShiftLike[]) || []);
+    const scheduleMap: Record<string, Schedule> = {};
+    (sc.data || []).forEach((schedule) => { scheduleMap[schedule.employee_id] = schedule as Schedule; });
+    setSchedules(scheduleMap);
+    setTimeOff((leave.data as TimeOffLike[]) || []);
+    setBookings((bk.data as BookingLike[]) || []);
     setHours((bs.data?.working_hours as unknown as Record<string, DayHours>) || null);
-    setClosedDates(new Set((ov.data || []).filter((o) => o.closed).map((o) => o.override_date)));
+    setClosedDates(new Set((ov.data || []).filter((row) => row.closed).map((row) => row.override_date)));
     setLoading(false);
   };
 
   useEffect(() => { if (ready) load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ready, from, userId]);
+  useEffect(() => {
+    if (selectedDate < from || selectedDate > to) setSelectedDate(from);
+  }, [from, to, selectedDate]);
 
-  const isClosed = (d: Date) => closedDates.has(ymd(d)) || !!hours?.[DAY_KEYS[d.getDay()]]?.closed;
-  const shiftFor = (empId: string, date: string) => shifts.find((s) => s.employee_id === empId && s.shift_date === date);
-  const onLeave = (empId: string, date: string) => timeOff.some((t) => t.employee_id === empId && t.start_date <= date && t.end_date >= date);
+  const isClosed = (date: Date) => closedDates.has(ymd(date)) || !!hours?.[DAY_KEYS[date.getDay()]]?.closed;
+  const shiftFor = (employeeId: string, date: string) => shifts.find((shift) => shift.employee_id === employeeId && shift.shift_date === date);
+  const onLeave = (employeeId: string, date: string) => onApprovedLeave(timeOff, employeeId, date);
+  const activeBookings = useMemo(() => bookings.filter((booking) => countsForCoverage(booking.status)), [bookings]);
+  const uncovered = useMemo(() => activeBookings.flatMap((booking) => {
+    const reason = bookingCoverageReason(booking, shifts, timeOff);
+    return reason ? [{ booking, reason }] : [];
+  }), [activeBookings, shifts, timeOff]);
+  const bookingsFor = (date: string) => activeBookings.filter((booking) => booking.booking_date === date);
+  const uncoveredFor = (date: string) => uncovered.filter((row) => row.booking.booking_date === date);
+  const workingFor = (date: string) => employees.filter((employee) => shiftFor(employee.id, date) && !onLeave(employee.id, date)).length;
+  const weekTeamHours = days.reduce((total, day) => total + teamHoursForDate(ymd(day), shifts, timeOff), 0);
 
   const noSchedules = employees.length > 0 && Object.keys(schedules).length === 0;
+  const hasSchedules = Object.keys(schedules).length > 0;
   const weekLabel = `${format(days[0], "d MMM")} – ${format(days[6], "d MMM yyyy")}`;
   const isThisWeek = isSameDay(weekStart, startOfWeek(new Date(), { weekStartsOn: 1 }));
+
+  const moveMobileDay = (amount: number) => {
+    const next = addDays(parseISO(selectedDate), amount);
+    setSelectedDate(ymd(next));
+    setWeekStart(startOfWeek(next, { weekStartsOn: 1 }));
+  };
+
+  const explainerCards = (
+    <div className="grid gap-2 sm:grid-cols-3">
+      {[
+        { n: 1, t: "Set usual week", d: "Press “Set usual week” by a name, pick their days and hours, then Save." },
+        { n: 2, t: "It repeats every week", d: "Their shifts fill in automatically, with no end date." },
+        { n: 3, t: "Change just one day", d: "Click any day in the grid for a one-off change. Their usual week stays the same." },
+      ].map((step) => (
+        <div key={step.n} className="flex gap-3 rounded-lg border border-border bg-card p-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">{step.n}</span>
+          <div><p className="text-sm font-medium text-foreground">{step.t}</p><p className="text-xs text-muted-foreground">{step.d}</p></div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const coverageButton = (date: string, compact = false) => {
+    const count = uncoveredFor(date).length;
+    if (!count) return <span className={cn("text-xs text-muted-foreground", compact && "text-sm")}>0 not covered</span>;
+    return (
+      <button type="button" onClick={() => setCoverageDate(date)} className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 text-xs font-medium text-warning", compact && "px-3 text-sm")}>
+        <AlertTriangle size={13} /> {count} not covered
+      </button>
+    );
+  };
 
   return (
     <div className="space-y-5">
       {noSchedules && (
         <SectionCard bodyClassName="p-4">
           <div className="flex gap-3">
-            <Info size={18} className="text-primary shrink-0 mt-0.5" />
+            <Info size={18} className="mt-0.5 shrink-0 text-primary" />
             <div className="space-y-2 text-sm">
               <p className="font-semibold text-foreground">How shifts work</p>
-              <ol className="list-decimal pl-4 text-muted-foreground space-y-1">
-                <li>Give each person a <span className="text-foreground">usual week</span> — the days and hours they normally work.</li>
+              <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
+                <li>Give each person a <span className="text-foreground">usual week</span>, the days and hours they normally work.</li>
                 <li>We fill in their shifts automatically, about 12 weeks ahead.</li>
                 <li>Need a one-off change? Click any day in the grid below to change just that day.</li>
               </ol>
-              <Button size="sm" onClick={() => setUsualFor(employees[0])} className="gap-1.5 mt-1">
+              <Button size="sm" onClick={() => setUsualFor(employees[0])} className="mt-1 min-h-10 gap-1.5">
                 <Repeat size={14} /> Set up {employees[0].name}'s usual week
               </Button>
             </div>
@@ -114,25 +153,25 @@ const ShiftsView = ({ userId }: { userId: string }) => {
         </SectionCard>
       )}
 
-      <div className="grid gap-2 sm:grid-cols-3">
-        {[
-          { n: 1, t: "Set usual week", d: "Press “Set usual week” by a name, pick their days and hours, then Save." },
-          { n: 2, t: "It repeats every week", d: "Their shifts fill in automatically, with no end date." },
-          { n: 3, t: "Change just one day", d: "Click any day in the grid for a one-off change. Their usual week stays the same." },
-        ].map((s) => (
-          <div key={s.n} className="flex gap-3 p-3 rounded-lg border border-border bg-card">
-            <span className="shrink-0 h-6 w-6 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">{s.n}</span>
-            <div><p className="text-sm font-medium text-foreground">{s.t}</p><p className="text-xs text-muted-foreground">{s.d}</p></div>
-          </div>
-        ))}
-      </div>
+      {hasSchedules ? (
+        <div>
+          <button type="button" onClick={() => setShowExplainer((value) => !value)} aria-expanded={showExplainer} className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground">
+            <Info size={15} className="text-primary" /> How shifts work <ChevronDown size={14} className={cn("transition-transform", showExplainer && "rotate-180")} />
+          </button>
+          {showExplainer && <div className="mt-2">{explainerCards}</div>}
+        </div>
+      ) : explainerCards}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Previous week"><ChevronLeft size={16} /></Button>
-        <Button variant={isThisWeek ? "default" : "outline"} size="sm" onClick={() => setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}>This week</Button>
-        <Button variant="outline" size="icon" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Next week"><ChevronRight size={16} /></Button>
-        <span className="text-sm font-medium text-foreground ml-1">{weekLabel}</span>
-        <div className="ml-auto"><AddEmployeeDialog userId={userId} onEmployeeAdded={load} /></div>
+        <Button variant="outline" size="icon" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Previous week" className="min-h-11 min-w-11"><ChevronLeft size={16} /></Button>
+        <Button variant={isThisWeek ? "default" : "outline"} size="sm" onClick={() => setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))} className="min-h-11">This week</Button>
+        <Button variant="outline" size="icon" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Next week" className="min-h-11 min-w-11"><ChevronRight size={16} /></Button>
+        <span className="ml-1 text-sm font-medium text-foreground">{weekLabel}</span>
+        <div className="flex flex-wrap gap-2 md:ml-auto">
+          <Button variant="outline" size="sm" onClick={() => setCopyOpen(true)} disabled={!employees.length} className="min-h-11 gap-1.5"><Copy size={14} /> Copy week</Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()} disabled={!employees.length} className="min-h-11 gap-1.5"><Printer size={14} /> Print</Button>
+          <AddEmployeeDialog userId={userId} onEmployeeAdded={load} />
+        </div>
       </div>
 
       {!ready || (loading && employees.length === 0) ? (
@@ -145,104 +184,166 @@ const ShiftsView = ({ userId }: { userId: string }) => {
           action={<AddEmployeeDialog userId={userId} onEmployeeAdded={load} />}
         />
       ) : (
-        <SectionCard bodyClassName="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[820px] border-collapse">
-              <thead>
-                <tr className="text-xs text-muted-foreground">
-                  <th className="sticky left-0 z-10 bg-card text-left font-medium p-3 w-52">Team member</th>
-                  {days.map((d) => {
-                    const today = ymd(d) === todayStr();
+        <>
+          <SectionCard className="shifts-print hidden md:block print:block" bodyClassName="p-0">
+            <div className="hidden p-4 print:block">
+              <h2 className="text-xl font-bold text-foreground">Shifts · {weekLabel}</h2>
+            </div>
+            <div className="overflow-x-auto print:overflow-visible">
+              <table className="w-full min-w-[900px] border-collapse text-sm print:min-w-0 print:text-[10px]">
+                <thead>
+                  <tr className="text-xs text-muted-foreground">
+                    <th className="sticky left-0 z-10 w-52 bg-card p-3 text-left font-medium print:static print:w-40">Team member</th>
+                    {days.map((day) => {
+                      const today = ymd(day) === todayStr();
+                      return (
+                        <th key={ymd(day)} className={cn("p-2 text-center font-medium", today && "text-primary")}>
+                          <div>{format(day, "EEE")}</div>
+                          <div className={cn("text-sm text-foreground print:text-[10px]", today && "text-primary")}>{format(day, "d MMM")}</div>
+                          {isClosed(day) && <div className="text-[10px] text-muted-foreground">Closed</div>}
+                        </th>
+                      );
+                    })}
+                    <th className="p-2 pr-3 text-right font-medium">Week</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {employees.map((employee) => {
+                    let total = 0;
                     return (
-                      <th key={ymd(d)} className={cn("font-medium p-2 text-center", today && "text-primary")}>
-                        <div>{format(d, "EEE")}</div>
-                        <div className={cn("text-foreground text-sm", today && "text-primary")}>{format(d, "d MMM")}</div>
-                        {isClosed(d) && <div className="text-[10px] text-muted-foreground">Closed</div>}
-                      </th>
+                      <tr key={employee.id} className="border-t border-border">
+                        <td className="sticky left-0 z-10 bg-card p-3 align-top print:static">
+                          <p className="truncate font-medium text-foreground">{employee.name}</p>
+                          <p className="text-[11px] leading-snug text-muted-foreground">{describeUsualWeek(schedules[employee.id])}</p>
+                          {schedules[employee.id] && <p className="text-[11px] leading-snug text-primary/80 print:hidden">Repeats weekly from {format(parseISO(schedules[employee.id].effective_from), "d MMM")}</p>}
+                          <button type="button" onClick={() => setUsualFor(employee)} className="mt-1 inline-flex min-h-10 items-center gap-1 text-[11px] text-primary hover:underline print:hidden">
+                            <Repeat size={11} /> {schedules[employee.id] ? "Change usual week" : "Set usual week"}
+                          </button>
+                        </td>
+                        {days.map((day) => {
+                          const date = ymd(day);
+                          const shift = shiftFor(employee.id, date);
+                          const leave = onLeave(employee.id, date);
+                          if (shift) total += shiftHours(shift.start_time, shift.end_time);
+                          return (
+                            <td key={date} className="p-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setCell({ emp: employee, date })}
+                                title={shift?.is_override ? "One-off change" : undefined}
+                                className={cn(
+                                  "group relative min-h-[52px] w-full rounded-md border px-1 py-1.5 text-xs transition-colors print:min-h-9",
+                                  leave ? "border-warning/40 bg-warning/10 text-warning"
+                                    : shift ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
+                                      : "border-dashed border-border text-muted-foreground hover:bg-secondary/60",
+                                )}
+                              >
+                                {leave ? "Holiday" : shift ? (
+                                  <>
+                                    <span className="font-semibold">{short(shift.start_time)}–{short(shift.end_time)}</span>
+                                    {shift.is_override && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-warning" />}
+                                  </>
+                                ) : <span>Off</span>}
+                                <Pencil size={10} className="absolute bottom-1 right-1 opacity-0 group-hover:opacity-60 print:hidden" />
+                              </button>
+                            </td>
+                          );
+                        })}
+                        <td className="p-2 pr-3 text-right font-medium text-foreground">{formatHours(total)}</td>
+                      </tr>
                     );
                   })}
-                  <th className="font-medium p-2 text-right pr-3">Week</th>
-                </tr>
-              </thead>
-              <tbody>
-                {employees.map((e) => {
-                  let total = 0;
+                  <tr className="border-t border-border text-xs text-muted-foreground">
+                    <td className="sticky left-0 z-10 bg-card p-3 print:static">People working</td>
+                    {days.map((day) => {
+                      const date = ymd(day);
+                      const count = workingFor(date);
+                      return <td key={date} className={cn("p-2 text-center", count === 0 && !isClosed(day) && "text-warning")}>{count}</td>;
+                    })}
+                    <td />
+                  </tr>
+                  <tr className="border-t border-border text-xs text-muted-foreground">
+                    <td className="sticky left-0 z-10 bg-card p-3 print:static">Bookings</td>
+                    {days.map((day) => {
+                      const date = ymd(day);
+                      return (
+                        <td key={date} className="p-1.5 text-center align-top">
+                          <div className="font-medium text-foreground">{bookingsFor(date).length}</div>
+                          <div className="mt-1 flex justify-center print:hidden">{coverageButton(date)}</div>
+                        </td>
+                      );
+                    })}
+                    <td />
+                  </tr>
+                  <tr className="border-t border-border text-xs text-muted-foreground">
+                    <td className="sticky left-0 z-10 bg-card p-3 font-medium text-foreground print:static">Total hours</td>
+                    {days.map((day) => <td key={ymd(day)} className="p-2 text-center font-medium text-foreground">{formatHours(teamHoursForDate(ymd(day), shifts, timeOff))}</td>)}
+                    <td className="p-2 pr-3 text-right font-semibold text-foreground">{formatHours(weekTeamHours)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap gap-4 border-t border-border px-3 py-2 text-[11px] text-muted-foreground print:hidden">
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-primary/40" /> Working</span>
+              <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-warning" /> One-off change</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-warning/30" /> Holiday</span>
+              <span>Click any day to change it.</span>
+            </div>
+          </SectionCard>
+
+          <div className="space-y-4 md:hidden print:hidden">
+            <SectionCard bodyClassName="p-3">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <Button variant="outline" size="icon" onClick={() => moveMobileDay(-1)} aria-label="Previous day" className="min-h-11 min-w-11"><ChevronLeft size={16} /></Button>
+                <p className="text-center text-sm font-semibold text-foreground">{format(parseISO(selectedDate), "EEE d MMM yyyy")}</p>
+                <Button variant="outline" size="icon" onClick={() => moveMobileDay(1)} aria-label="Next day" className="min-h-11 min-w-11"><ChevronRight size={16} /></Button>
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {days.map((day) => {
+                  const date = ymd(day);
                   return (
-                    <tr key={e.id} className="border-t border-border">
-                      <td className="sticky left-0 z-10 bg-card p-3 align-top">
-                        <p className="text-foreground font-medium truncate">{e.name}</p>
-                        <p className="text-[11px] text-muted-foreground leading-snug">{describeUsualWeek(schedules[e.id])}</p>
-                        {schedules[e.id] && (
-                          <p className="text-[11px] text-primary/80 leading-snug">Repeats weekly from {format(parseISO(schedules[e.id].effective_from), "d MMM")}</p>
-                        )}
-                        <button type="button" onClick={() => setUsualFor(e)} className="text-[11px] text-primary hover:underline mt-1 inline-flex items-center gap-1">
-                          <Repeat size={11} /> {schedules[e.id] ? "Change usual week" : "Set usual week"}
-                        </button>
-                      </td>
-                      {days.map((d) => {
-                        const date = ymd(d);
-                        const s = shiftFor(e.id, date);
-                        const leave = onLeave(e.id, date);
-                        if (s) total += hrs(s.start_time.slice(0, 5), s.end_time.slice(0, 5));
-                        return (
-                          <td key={date} className="p-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setCell({ emp: e, date })}
-                              title={s?.is_override ? "One-off change" : undefined}
-                              className={cn(
-                                "w-full min-h-[52px] rounded-md border text-xs px-1 py-1.5 transition-colors relative group",
-                                leave ? "border-warning/40 bg-warning/10 text-warning"
-                                  : s ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
-                                  : "border-dashed border-border text-muted-foreground hover:bg-secondary/60",
-                              )}
-                            >
-                              {leave ? "Holiday" : s ? (
-                                <>
-                                  <span className="font-semibold">{short(s.start_time)}–{short(s.end_time)}</span>
-                                  {s.is_override && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warning" />}
-                                </>
-                              ) : (
-                                <span>Off</span>
-                              )}
-                              <Pencil size={10} className="absolute bottom-1 right-1 opacity-0 group-hover:opacity-60" />
-                            </button>
-                          </td>
-                        );
-                      })}
-                      <td className="p-2 pr-3 text-right text-foreground font-medium">{fmtH(total)}</td>
-                    </tr>
+                    <button key={date} type="button" onClick={() => setSelectedDate(date)} aria-pressed={selectedDate === date} className={cn("flex min-h-11 flex-col items-center justify-center rounded-lg border text-[11px]", selectedDate === date ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-muted-foreground")}>
+                      <span>{format(day, "EEEEE")}</span><span className="font-semibold">{format(day, "d")}</span>
+                    </button>
                   );
                 })}
-                <tr className="border-t border-border text-xs text-muted-foreground">
-                  <td className="sticky left-0 z-10 bg-card p-3">People working</td>
-                  {days.map((d) => {
-                    const n = employees.filter((e) => shiftFor(e.id, ymd(d)) && !onLeave(e.id, ymd(d))).length;
-                    return <td key={ymd(d)} className={cn("text-center p-2", n === 0 && !isClosed(d) && "text-warning")}>{n}</td>;
-                  })}
-                  <td />
-                </tr>
-              </tbody>
-            </table>
+              </div>
+            </SectionCard>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-border bg-card p-3 text-center"><p className="text-lg font-bold text-foreground">{workingFor(selectedDate)}</p><p className="text-[11px] text-muted-foreground">People working</p></div>
+              <div className="rounded-xl border border-border bg-card p-3 text-center"><p className="text-lg font-bold text-foreground">{bookingsFor(selectedDate).length}</p><p className="text-[11px] text-muted-foreground">Bookings</p></div>
+              <div className="flex min-h-[76px] items-center justify-center rounded-xl border border-border bg-card p-1 text-center">{coverageButton(selectedDate, true)}</div>
+            </div>
+
+            <SectionCard title="Team" description={`${formatHours(teamHoursForDate(selectedDate, shifts, timeOff))} of working hours`} bodyClassName="p-3 pt-0">
+              <div className="space-y-2">
+                {employees.map((employee) => {
+                  const shift = shiftFor(employee.id, selectedDate);
+                  const leave = onLeave(employee.id, selectedDate);
+                  return (
+                    <button key={employee.id} type="button" onClick={() => setCell({ emp: employee, date: selectedDate })} className={cn("flex min-h-[64px] w-full items-center justify-between gap-3 rounded-xl border p-3 text-left", leave ? "border-warning/40 bg-warning/10" : shift ? "border-primary/30 bg-primary/10" : "border-dashed border-border bg-secondary/50")}>
+                      <span className="min-w-0"><span className="block truncate text-sm font-medium text-foreground">{employee.name}</span><span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{describeUsualWeek(schedules[employee.id])}</span></span>
+                      <span className={cn("flex shrink-0 items-center gap-1.5 text-sm font-medium", leave ? "text-warning" : shift ? "text-foreground" : "text-muted-foreground")}>
+                        {shift?.is_override && !leave && <span className="h-1.5 w-1.5 rounded-full bg-warning" />}
+                        {leave ? "Holiday" : shift ? `${short(shift.start_time)}–${short(shift.end_time)}` : "Off"}<Pencil size={13} className="text-muted-foreground" />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </SectionCard>
           </div>
-          <div className="flex flex-wrap gap-4 px-3 py-2 border-t border-border text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-primary/40" /> Working</span>
-            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-warning" /> One-off change</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-warning/30" /> Holiday</span>
-            <span>Click any day to change it.</span>
-          </div>
-        </SectionCard>
+        </>
       )}
 
-      <Dialog open={!!usualFor} onOpenChange={(o) => !o && setUsualFor(null)}>
-        <DialogContent className="bg-card border-border max-w-md">
+      <Dialog open={!!usualFor} onOpenChange={(open) => !open && setUsualFor(null)}>
+        <DialogContent className="max-w-md border-border bg-card">
           <DialogHeader>
             <DialogTitle>{usualFor?.name}'s usual week</DialogTitle>
             <DialogDescription>The days and hours they normally work. We'll fill in their shifts for you.</DialogDescription>
           </DialogHeader>
-          {usualFor && (
-            <WeeklyScheduleEditor userId={userId} employeeId={usualFor.id} onSaved={() => { setUsualFor(null); load(); }} />
-          )}
+          {usualFor && <WeeklyScheduleEditor userId={userId} employeeId={usualFor.id} onSaved={() => { setUsualFor(null); load(); }} />}
         </DialogContent>
       </Dialog>
 
@@ -253,88 +354,33 @@ const ShiftsView = ({ userId }: { userId: string }) => {
           date={cell.date}
           shift={shiftFor(cell.emp.id, cell.date)}
           schedule={schedules[cell.emp.id]}
+          dayHours={hours?.[DAY_KEYS[parseISO(cell.date).getDay()]]}
+          weekShifts={shifts}
           onClose={() => setCell(null)}
           onSaved={() => { setCell(null); load(); toast({ title: "Shift updated" }); }}
         />
       )}
+
+      {copyOpen && <CopyWeekDialog userId={userId} sourceWeekStart={from} employees={employees} hours={hours} onClose={() => setCopyOpen(false)} onSaved={() => { setCopyOpen(false); load(); }} />}
+
+      <Dialog open={!!coverageDate} onOpenChange={(open) => !open && setCoverageDate(null)}>
+        <DialogContent className="max-w-md border-border bg-card">
+          <DialogHeader>
+            <DialogTitle>Bookings not covered</DialogTitle>
+            <DialogDescription>{coverageDate ? format(parseISO(coverageDate), "EEEE d MMMM yyyy") : ""}. The whole booking must fit inside a working shift.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[55vh] space-y-2 overflow-y-auto">
+            {coverageDate && uncoveredFor(coverageDate).map(({ booking, reason }) => (
+              <div key={booking.id} className="rounded-lg border border-warning/30 bg-warning/5 p-3">
+                <p className="text-sm font-medium text-foreground">{booking.booking_time.slice(0, 5)} · {booking.client_name.trim().split(/\s+/)[0] || "Client"} · {booking.service}</p>
+                <p className="mt-1 text-xs leading-relaxed text-warning">{reason}</p>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
-
-function ShiftCellDialog({ userId, emp, date, shift, schedule, onClose, onSaved }: {
-  userId: string; emp: Employee; date: string; shift?: Shift; schedule?: Schedule;
-  onClose: () => void; onSaved: () => void;
-}) {
-  const { toast } = useToast();
-  const [on, setOn] = useState(!!shift);
-  const [start, setStart] = useState(shift?.start_time.slice(0, 5) || schedule?.start_time.slice(0, 5) || "09:00");
-  const [end, setEnd] = useState(shift?.end_time.slice(0, 5) || schedule?.end_time.slice(0, 5) || "17:00");
-  const [makeUsual, setMakeUsual] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const save = async () => {
-    if (on && end <= start) return toast({ title: "End time must be after start time", variant: "destructive" });
-    setSaving(true);
-    try {
-      if (on) {
-        await supabase.from("employee_shift_skips").delete().eq("employee_id", emp.id).eq("skip_date", date);
-        if (shift) {
-          const { error } = await supabase.from("employee_shifts").update({ start_time: start, end_time: end, is_override: !makeUsual }).eq("id", shift.id);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from("employee_shifts").insert({ user_id: userId, employee_id: emp.id, shift_date: date, start_time: start, end_time: end, is_override: true });
-          if (error) throw error;
-        }
-        if (makeUsual && schedule) {
-          await supabase.from("employee_schedules").update({ start_time: start, end_time: end }).eq("employee_id", emp.id);
-          await supabase.rpc("apply_employee_schedule", { _employee_id: emp.id, _from: todayStr(), _replace: true });
-        }
-      } else if (shift) {
-        await supabase.from("employee_shifts").delete().eq("id", shift.id);
-        await supabase.from("employee_shift_skips").upsert({ user_id: userId, employee_id: emp.id, skip_date: date }, { onConflict: "employee_id,skip_date" });
-      }
-      onSaved();
-    } catch (e) {
-      toast({ title: "Couldn't save", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-card border-border max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{emp.name} · {format(parseISO(date), "EEE d MMM")}</DialogTitle>
-          <DialogDescription>Change just this day. Their usual week stays the same.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-md border border-border p-3">
-            <Label htmlFor="cell-on" className="text-foreground">Working this day</Label>
-            <Switch id="cell-on" checked={on} onCheckedChange={setOn} />
-          </div>
-          {on && (
-            <div className="flex items-center gap-2">
-              <TimeField value={start} onChange={(e) => setStart(e.target.value)} />
-              <span className="text-muted-foreground">to</span>
-              <TimeField value={end} onChange={(e) => setEnd(e.target.value)} />
-              <span className="text-xs text-muted-foreground ml-auto">{fmtH(hrs(start, end))}</span>
-            </div>
-          )}
-          {on && schedule && (
-            <label className="flex items-start gap-2 text-sm text-muted-foreground cursor-pointer">
-              <Checkbox checked={makeUsual} onCheckedChange={(v) => setMakeUsual(!!v)} className="mt-0.5" />
-              Make these their usual hours on every working day from today
-            </label>
-          )}
-          {shift?.is_override && <p className="text-[11px] text-warning">This day is already a one-off change.</p>}
-        </div>
-        <DialogFooter>
-          <Button onClick={save} disabled={saving} className="w-full">{saving ? "Saving…" : "Save"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 export default ShiftsView;
