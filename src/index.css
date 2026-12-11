@@ -226,14 +226,15 @@
 .theme-light:not(.theme-public) [data-sidebar] [data-active="true"] { color: hsl(var(--sidebar-accent-foreground)); }
 
 /* The Shifts printout contains only the week title and rota, sized for A4 landscape. */
-@page {
+@page rota {
   size: A4 landscape;
   margin: 10mm;
 }
 @media print {
-  body * { visibility: hidden; }
+  body:has(.shifts-print) * { visibility: hidden; }
   .shifts-print, .shifts-print * { visibility: visible; }
   .shifts-print {
+    page: rota;
     --background: 0 0% 100%;
     --foreground: 0 0% 0%;
     --card: 0 0% 100%;
