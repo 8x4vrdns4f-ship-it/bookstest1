@@ -192,7 +192,7 @@ const ShiftsView = ({ userId }: { userId: string }) => {
                               title={s?.is_override ? "One-off change" : undefined}
                               className={cn(
                                 "w-full min-h-[52px] rounded-md border text-xs px-1 py-1.5 transition-colors relative group",
-                                leave ? "border-amber-400/40 bg-amber-400/10 text-amber-400"
+                                leave ? "border-warning/40 bg-warning/10 text-warning"
                                   : s ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
                                   : "border-dashed border-border text-muted-foreground hover:bg-secondary/60",
                               )}
@@ -200,7 +200,7 @@ const ShiftsView = ({ userId }: { userId: string }) => {
                               {leave ? "Holiday" : s ? (
                                 <>
                                   <span className="font-semibold">{short(s.start_time)}–{short(s.end_time)}</span>
-                                  {s.is_override && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-amber-400" />}
+                                  {s.is_override && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warning" />}
                                 </>
                               ) : (
                                 <span>Off</span>
@@ -218,7 +218,7 @@ const ShiftsView = ({ userId }: { userId: string }) => {
                   <td className="sticky left-0 z-10 bg-card p-3">People working</td>
                   {days.map((d) => {
                     const n = employees.filter((e) => shiftFor(e.id, ymd(d)) && !onLeave(e.id, ymd(d))).length;
-                    return <td key={ymd(d)} className={cn("text-center p-2", n === 0 && !isClosed(d) && "text-amber-400")}>{n}</td>;
+                    return <td key={ymd(d)} className={cn("text-center p-2", n === 0 && !isClosed(d) && "text-warning")}>{n}</td>;
                   })}
                   <td />
                 </tr>
@@ -227,8 +227,8 @@ const ShiftsView = ({ userId }: { userId: string }) => {
           </div>
           <div className="flex flex-wrap gap-4 px-3 py-2 border-t border-border text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-primary/40" /> Working</span>
-            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> One-off change</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-amber-400/30" /> Holiday</span>
+            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-warning" /> One-off change</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-warning/30" /> Holiday</span>
             <span>Click any day to change it.</span>
           </div>
         </SectionCard>
@@ -327,7 +327,7 @@ function ShiftCellDialog({ userId, emp, date, shift, schedule, onClose, onSaved 
               Make these their usual hours on every working day from today
             </label>
           )}
-          {shift?.is_override && <p className="text-[11px] text-amber-400">This day is already a one-off change.</p>}
+          {shift?.is_override && <p className="text-[11px] text-warning">This day is already a one-off change.</p>}
         </div>
         <DialogFooter>
           <Button onClick={save} disabled={saving} className="w-full">{saving ? "Saving…" : "Save"}</Button>

@@ -27,12 +27,12 @@ type Booking = {
 type Employee = { id: string; name: string; available_now: boolean };
 
 const statusColors: Record<string, string> = {
-  pending: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-  confirmed: "bg-green-500/20 text-green-400 border-green-500/30",
-  in_progress: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  pending: "bg-yellow-500/20 text-warning border-yellow-500/30",
+  confirmed: "bg-green-500/20 text-success border-green-500/30",
+  in_progress: "bg-blue-500/20 text-blue-700 border-blue-500/30",
   cancelled: "bg-destructive/20 text-destructive border-destructive/30",
   completed: "bg-primary/20 text-primary border-primary/30",
-  waiting: "bg-purple-500/20 text-purple-300 border-purple-500/30",
+  waiting: "bg-purple-500/20 text-purple-700 border-purple-500/30",
 };
 
 const ReceptionistView = ({ businessUserId }: { businessUserId: string }) => {
@@ -198,7 +198,7 @@ const ReceptionistView = ({ businessUserId }: { businessUserId: string }) => {
                       </Badge>
                     )}
                     {b.assigned_employee_id && (
-                      <Badge variant="outline" className="bg-blue-500/20 text-blue-300 border-blue-500/30 gap-1">
+                      <Badge variant="outline" className="bg-blue-500/20 text-blue-700 border-blue-500/30 gap-1">
                         <UserCheck size={10} /> {employees.find((e) => e.id === b.assigned_employee_id)?.name ?? "Assigned"}
                       </Badge>
                     )}

@@ -3,7 +3,7 @@
   <head>
     <script>
       // Pre-paint guess at the light theme; ThemeScope in App.tsx is the source of truth.
-      (function () { var p = location.pathname; if (!/^\/(dashboard|settings|payments|onboarding|employee-dashboard|admin|book|embed|booking|my-bookings|review|kiosk|\.lovable)(\/|$)/.test(p)) document.documentElement.classList.add("theme-light"); })();
+      (function () { var p = location.pathname, c = document.documentElement.classList; if (!/^\/(book|embed|kiosk|\.lovable)(\/|$)/.test(p)) { c.add("theme-light"); if (!/^\/(dashboard|settings|payments|onboarding|employee-dashboard|admin|booking|my-bookings|review)(\/|$)/.test(p)) c.add("theme-public"); var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", "#ffffff"); } })();
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

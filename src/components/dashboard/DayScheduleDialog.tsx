@@ -31,10 +31,10 @@ type Props = {
 };
 
 const statusColors: Record<string, string> = {
-  pending: "bg-yellow-500/20 text-yellow-300 border-yellow-500/40",
-  confirmed: "bg-green-500/20 text-green-300 border-green-500/40",
-  in_progress: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-  cancelled: "bg-red-500/20 text-red-300 border-red-500/40",
+  pending: "bg-yellow-500/20 text-warning border-yellow-500/40",
+  confirmed: "bg-green-500/20 text-success border-green-500/40",
+  in_progress: "bg-blue-500/20 text-blue-700 border-blue-500/40",
+  cancelled: "bg-red-500/20 text-destructive border-red-500/40",
   completed: "bg-primary/20 text-primary border-primary/40",
 };
 

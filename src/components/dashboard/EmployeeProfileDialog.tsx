@@ -169,7 +169,7 @@ const EmployeeProfileDialog = ({ open, onOpenChange, employeeId, userId }: Props
                   <p className="flex items-center gap-2 text-foreground"><Phone size={14} className="text-primary" /> {emp.phone}</p>
                 )}
                 <p className="flex items-center gap-2 text-muted-foreground text-xs">
-                  <CheckCircle2 size={12} className={emp.auth_user_id ? "text-emerald-400" : "text-muted-foreground"} />
+                  <CheckCircle2 size={12} className={emp.auth_user_id ? "text-success" : "text-muted-foreground"} />
                   {emp.auth_user_id ? "Linked account" : "Pending join"} · joined {format(new Date(emp.created_at), "MMM d, yyyy")}
                 </p>
               </div>
@@ -211,7 +211,7 @@ const EmployeeProfileDialog = ({ open, onOpenChange, employeeId, userId }: Props
                 <div className="p-3 rounded border border-border bg-secondary/40">
                   <p className="text-sm text-foreground">
                     <span className="font-bold">{leave.remaining}</span> of {leave.allowance} days left
-                    {leave.pending > 0 && <span className="text-amber-400 text-xs"> · {leave.pending} pending</span>}
+                    {leave.pending > 0 && <span className="text-warning text-xs"> · {leave.pending} pending</span>}
                   </p>
                   <div className="h-1.5 rounded-full bg-secondary mt-2 overflow-hidden">
                     <div

@@ -7,15 +7,23 @@ export const LIGHT_ROUTE_PATTERNS = [
   "/auth", "/verify-email", "/reset-password", "/pending-approval", "/join",
 ];
 
-/** Known app routes that are not on the light list. Any other path is the 404 page, which is light. */
-const DARK_ROUTE_PATTERNS = [
+/** Logged-in app and client pages: light, but without the public-site phone rules. */
+export const LIGHT_APP_ROUTE_PATTERNS = [
   "/dashboard/*", "/settings", "/payments/*", "/onboarding", "/employee-dashboard", "/admin/*",
-  "/book/:userId/*", "/embed/:userId", "/booking/manage/:token", "/my-bookings/*", "/review/:token",
-  "/kiosk/:companyCode", "/.lovable/oauth/consent",
+  "/booking/manage/:token", "/my-bookings/*", "/review/:token",
 ];
 
+/** Stay dark: booking widget (business picks its colours), kiosk, OAuth consent. */
+const DARK_ROUTE_PATTERNS = ["/book/:userId/*", "/embed/:userId", "/kiosk/:companyCode", "/.lovable/oauth/consent"];
+
+const hit = (list: string[], pathname: string) => list.some((p) => matchPath({ path: p, end: true }, pathname));
+
+/** Public site pages, including the 404 page (any unknown path). */
+export function isPublicPath(pathname: string): boolean {
+  if (hit(LIGHT_ROUTE_PATTERNS, pathname)) return true;
+  return !hit(LIGHT_APP_ROUTE_PATTERNS, pathname) && !hit(DARK_ROUTE_PATTERNS, pathname);
+}
+
 export function isLightPath(pathname: string): boolean {
-  if (LIGHT_ROUTE_PATTERNS.some((p) => matchPath({ path: p, end: true }, pathname))) return true;
-  if (DARK_ROUTE_PATTERNS.some((p) => matchPath({ path: p, end: true }, pathname))) return false;
-  return true; // 404
+  return isPublicPath(pathname) || hit(LIGHT_APP_ROUTE_PATTERNS, pathname);
 }

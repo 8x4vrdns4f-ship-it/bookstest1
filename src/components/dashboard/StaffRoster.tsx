@@ -37,12 +37,12 @@ const StaffRoster = ({ employees, shiftEmployeeIds, date, onSelect, business }: 
   }, [employees, query]);
 
   const chipFor = (e: RosterEmployee) => {
-    if (!e.auth_user_id) return { label: "Invited", cls: "text-amber-400 bg-amber-400/10" };
+    if (!e.auth_user_id) return { label: "Invited", cls: "text-warning bg-warning/10" };
     if (e.manual_status === "unavailable" && e.manual_status_date === date) {
       return { label: "Unavailable", cls: "text-destructive bg-destructive/10" };
     }
     if (shiftEmployeeIds.has(e.id)) {
-      return { label: "On shift", cls: "text-emerald-400 bg-emerald-400/10" };
+      return { label: "On shift", cls: "text-success bg-success/10" };
     }
     return { label: "Active", cls: "text-muted-foreground bg-muted/30" };
   };

@@ -290,7 +290,7 @@ const StaffList = ({ userId }: { userId: string }) => {
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-xs text-foreground tabular-nums">{m.shiftStart} – {m.shiftEnd}</p>
-                        <p className={`text-[10px] uppercase tracking-[0.08em] font-semibold ${m.status === "in_progress" ? "text-primary" : "text-emerald-400"}`}>
+                        <p className={`text-[10px] uppercase tracking-[0.08em] font-semibold ${m.status === "in_progress" ? "text-primary" : "text-success"}`}>
                           {m.status === "in_progress" ? "In booking" : "Free"}
                         </p>
                       </div>
@@ -303,7 +303,7 @@ const StaffList = ({ userId }: { userId: string }) => {
 
           <div className="grid gap-5 md:grid-cols-3">
             <Column title="In Progress" icon={Activity} color="text-primary" items={inProgress} />
-            <Column title="Free" icon={CheckCircle2} color="text-emerald-400" items={free} />
+            <Column title="Free" icon={CheckCircle2} color="text-success" items={free} />
             <Column title="Unavailable" icon={AlertCircle} color="text-destructive" items={unavailable} />
           </div>
         </>

@@ -94,7 +94,7 @@ const TimeOffRequestsCard = ({ userId }: { userId: string }) => {
         <CardTitle className="text-foreground text-base flex items-center gap-2">
           <CalendarOff size={16} /> Time off requests
           {pending.length > 0 && (
-            <span className="text-[11px] px-2 py-0.5 rounded-full text-amber-400 bg-amber-400/10">{pending.length} pending</span>
+            <span className="text-[11px] px-2 py-0.5 rounded-full text-warning bg-warning/10">{pending.length} pending</span>
           )}
         </CardTitle>
       </CardHeader>
@@ -135,7 +135,7 @@ const TimeOffRequestsCard = ({ userId }: { userId: string }) => {
             {decided.map((r) => (
               <p key={r.id} className="text-xs text-muted-foreground">
                 {names[r.employee_id] || "Team member"} · {fmt(r.start_date)} —{" "}
-                <span className={r.status === "approved" ? "text-emerald-400" : "text-destructive"}>{r.status}</span>
+                <span className={r.status === "approved" ? "text-success" : "text-destructive"}>{r.status}</span>
               </p>
             ))}
           </div>

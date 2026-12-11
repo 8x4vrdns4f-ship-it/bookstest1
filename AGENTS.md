@@ -15,7 +15,7 @@ Structural decisions and conventions for this codebase. Keep each rule to one li
 ## Frontend
 
 - Route-level `React.lazy` in `src/App.tsx` with a delayed `PageFallback`. Why: keeps the landing bundle small without a loading-flicker.
-- Light vs dark is decided only by `ThemeScope` (App.tsx) from `src/lib/lightRoutes.ts` plus a pre-paint guess in `index.html`; light pages reuse `components/landing/ui/*`. Why: one list, no dark flash.
+- Light vs dark (and `theme-public` for public-site-only rules) is decided only by `ThemeScope` (App.tsx) from `src/lib/lightRoutes.ts` plus a pre-paint guess in `index.html`; only /book, /embed and /kiosk stay dark. Why: one list, no dark flash, widget/kiosk keep their own look.
 - Colours, shadows and radii come from the tokens in `src/index.css`; never hardcode colour utilities. Why: dark mode and theming depend on them.
 - Booking calendar-date display uses a dedicated formatter, separate from email formatting. Why: presentation changes must not alter stored dates or email payloads.
 

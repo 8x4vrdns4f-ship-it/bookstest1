@@ -245,7 +245,7 @@ const EmbedWidgetDialog = ({ userId, trigger }: Props) => {
                 }
               }}
               disabled={aiLoading || !aiRequest.trim() || !tier || overLimit}
-              className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90"
+              className="gap-2"
             >
               {aiLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
               {aiLoading ? "Generating…" : "Generate code"}
@@ -304,7 +304,7 @@ const EmbedWidgetDialog = ({ userId, trigger }: Props) => {
             <p className="text-sm text-muted-foreground">
               Advanced: download a fully self-contained HTML file. Useful if you want to host it yourself or tweak the code.
             </p>
-            <Button onClick={downloadHtml} className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+            <Button onClick={downloadHtml} className="gap-2">
               <Download size={16} /> Download widget HTML
             </Button>
           </TabsContent>

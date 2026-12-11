@@ -27,9 +27,9 @@ type Booking = {
 type Employee = { id: string; name: string; position: string | null };
 
 const statusColors: Record<string, string> = {
-  pending: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-  confirmed: "bg-green-500/20 text-green-400 border-green-500/30",
-  in_progress: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  pending: "bg-yellow-500/20 text-warning border-yellow-500/30",
+  confirmed: "bg-green-500/20 text-success border-green-500/30",
+  in_progress: "bg-blue-500/20 text-blue-700 border-blue-500/30",
   cancelled: "bg-destructive/20 text-destructive border-destructive/30",
   completed: "bg-primary/20 text-primary border-primary/30",
 };

@@ -110,7 +110,7 @@
   }
 }
 
-/* Light theme for the public site. ThemeScope (App.tsx) adds .theme-light to <html> while the homepage is mounted. */
+/* Light theme for the public site. ThemeScope (App.tsx) adds .theme-light to <html> on light routes (src/lib/lightRoutes.ts). */
 .theme-light {
   --background: 0 0% 100%;
   --foreground: 222 49% 8%;
@@ -134,6 +134,20 @@
   --ink: 222 49% 8%;
   --ink-foreground: 0 0% 100%;
   --ink-muted: 215 20% 65%;
+  --success: 152 65% 30%;
+  --success-foreground: 0 0% 100%;
+  --warning: 28 92% 35%;
+  --warning-foreground: 0 0% 100%;
+  --destructive: 0 72% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --sidebar-background: 216 33% 98%;
+  --sidebar-foreground: 222 30% 25%;
+  --sidebar-primary: 210 100% 66%;
+  --sidebar-primary-foreground: 222 49% 8%;
+  --sidebar-accent: 213 100% 95%;
+  --sidebar-accent-foreground: 214 76% 38%;
+  --sidebar-border: 214 24% 92%;
+  --sidebar-ring: 210 100% 56%;
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04);
   --shadow-md: 0 1px 2px rgb(16 24 40 / 0.04), 0 12px 32px -18px rgb(16 24 40 / 0.14);
   --shadow-lg: 0 1px 2px rgb(16 24 40 / 0.04), 0 24px 48px -24px rgb(16 24 40 / 0.18);
@@ -198,11 +212,11 @@
 
 /* Light public pages on phones: every control is at least 44px tall. */
 @media (max-width: 767px) {
-  .theme-light main button:not([role="tab"]),
-  .theme-light main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  .theme-light main select,
-  .theme-light main a[class*="inline-flex"],
-  .theme-light main a[class*="h-10"] {
+  .theme-public main button:not([role="tab"]),
+  .theme-public main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .theme-public main select,
+  .theme-public main a[class*="inline-flex"],
+  .theme-public main a[class*="h-10"] {
     min-height: 44px;
   }
 }

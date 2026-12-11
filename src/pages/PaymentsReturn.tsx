@@ -22,7 +22,7 @@ const PaymentsReturn = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
       <div className="text-center">
-        <Loader2 className="animate-spin text-accent mx-auto mb-3" size={32} />
+        <Loader2 className="animate-spin text-primary mx-auto mb-3" size={32} />
         <p className="text-muted-foreground">Finalising your Stripe connection…</p>
       </div>
     </div>

@@ -23,7 +23,7 @@ const PaymentsRefresh = () => {
   }, [navigate]);
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
-      <Loader2 className="animate-spin text-accent" size={32} />
+      <Loader2 className="animate-spin text-primary" size={32} />
     </div>
   );
 };

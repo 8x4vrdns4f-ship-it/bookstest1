@@ -115,7 +115,7 @@ const EmployeeActionsDialog = ({ open, onOpenChange, employee, userId, date, onC
 
   const statusBadge = {
     in_progress: <Badge className="bg-primary text-primary-foreground">In Progress</Badge>,
-    free: <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Free</Badge>,
+    free: <Badge className="bg-emerald-500/20 text-success border border-emerald-500/40">Free</Badge>,
     unavailable: <Badge className="bg-destructive/20 text-destructive border border-destructive/40">Unavailable</Badge>,
   }[employee.status];
 

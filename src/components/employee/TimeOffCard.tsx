@@ -18,9 +18,9 @@ type Props = {
 };
 
 const statusChip = (status: string) => {
-  if (status === "approved") return "text-emerald-400 bg-emerald-400/10";
+  if (status === "approved") return "text-success bg-success/10";
   if (status === "declined") return "text-destructive bg-destructive/10";
-  return "text-amber-400 bg-amber-400/10";
+  return "text-warning bg-warning/10";
 };
 
 export default function TimeOffCard({ employee, requests, onChanged }: Props) {
@@ -117,7 +117,7 @@ export default function TimeOffCard({ employee, requests, onChanged }: Props) {
                 <p className="text-xs text-muted-foreground">
                   This uses <span className="text-foreground font-medium">{requestDays} day{requestDays === 1 ? "" : "s"}</span> of your holiday
                   {balance && requestDays > balance.remaining && (
-                    <span className="block text-amber-400 mt-0.5">
+                    <span className="block text-warning mt-0.5">
                       That's more than your {balance.remaining} remaining — your manager will make the final call.
                     </span>
                   )}
@@ -144,7 +144,7 @@ export default function TimeOffCard({ employee, requests, onChanged }: Props) {
                 <span className="font-bold text-lg">{balance.remaining}</span> of {balance.allowance} days left
               </p>
               {balance.pending > 0 && (
-                <p className="text-xs text-amber-400">{balance.pending} pending approval</p>
+                <p className="text-xs text-warning">{balance.pending} pending approval</p>
               )}
             </div>
             <div className="h-1.5 rounded-full bg-secondary mt-2 overflow-hidden">

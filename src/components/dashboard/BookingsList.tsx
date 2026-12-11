@@ -419,7 +419,7 @@ const BookingsList = ({ userId }: { userId: string }) => {
                 )}
                 {employeesList.length > 0 && (
                   <Select value={b.assigned_employee_id || "none"} onValueChange={(val) => handleAssign(b.id, val)}>
-                    <SelectTrigger className={`w-[150px] h-8 text-xs bg-secondary border-border ${!b.assigned_employee_id ? "text-amber-400 border-amber-400/40" : ""}`}>
+                    <SelectTrigger className={`w-[150px] h-8 text-xs bg-secondary border-border ${!b.assigned_employee_id ? "text-warning border-warning/40" : ""}`}>
                       <SelectValue placeholder="Assign staff" />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-border">

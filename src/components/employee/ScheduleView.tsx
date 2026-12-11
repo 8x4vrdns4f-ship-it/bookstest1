@@ -31,7 +31,7 @@ const ShiftRow = ({
         <p className="text-foreground font-medium">
           {formatDay(shift.shift_date)}
           {shift.shift_date === today && <span className="text-primary text-xs ml-2">Today</span>}
-          {badge && <span className="text-amber-400 text-xs ml-2">{badge}</span>}
+          {badge && <span className="text-warning text-xs ml-2">{badge}</span>}
         </p>
         <p className="text-xs text-muted-foreground mt-0.5">
           {formatTime(shift.start_time)} – {formatTime(shift.end_time)} · {hours.toFixed(1)}h
