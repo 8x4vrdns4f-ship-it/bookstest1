@@ -220,3 +220,7 @@
     min-height: 44px;
   }
 }
+
+/* App pages on white: the bright primary is too pale for small text, so text uses the deep brand blue. */
+.theme-light:not(.theme-public) .text-primary { color: hsl(var(--brand-deep)); }
+.theme-light:not(.theme-public) [data-sidebar] [data-active="true"] { color: hsl(var(--sidebar-accent-foreground)); }
