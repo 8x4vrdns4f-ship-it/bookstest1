@@ -54,7 +54,7 @@ export default function BookingStory() {
               <p className="mt-4 max-w-[52ch] text-base leading-7 text-muted-foreground">{step.text}</p>
             </div>
             <div className={`rounded-[22px] bg-gradient-to-br from-accent to-primary/20 p-4 shadow-[var(--shadow-soft)] sm:p-6 ${index % 2 === 1 ? "lg:order-1" : ""}`}>
-              <div className="overflow-hidden rounded-xl" aria-label={step.label}>
+              <div className={index === 0 ? "mx-auto aspect-[905/1160] w-full max-w-[343px] overflow-hidden rounded-xl" : "overflow-hidden rounded-xl"} aria-label={step.label}>
                 <img
                   src={step.image}
                   alt={step.alt}
@@ -62,7 +62,7 @@ export default function BookingStory() {
                   height={step.height}
                   loading="lazy"
                   decoding="async"
-                  className={index === 0 ? "mx-auto block h-auto max-h-[440px] w-auto max-w-full rounded-lg object-contain" : "block h-auto w-full"}
+                  className={index === 0 ? "block h-full w-full object-cover object-top" : "block h-auto w-full"}
                 />
               </div>
             </div>

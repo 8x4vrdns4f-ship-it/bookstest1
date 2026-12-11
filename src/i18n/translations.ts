@@ -174,11 +174,11 @@ const en: Dict = {
 
   // Pricing
   "pricing.title1": "Choose",
-  "pricing.title2": "Your Plan",
+  "pricing.title2": "your plan",
   "pricing.sub": "Pick the tier that fits your business. Upgrade or downgrade anytime.",
   "pricing.trial": "Start with a 30-day free trial on any plan. Card required, cancel anytime before it ends.",
-  "pricing.popular": "Most Popular",
-  "pricing.get": "Get Started",
+  "pricing.popular": "Most popular",
+  "pricing.get": "Get started",
   "pricing.start_trial": "Start 30-day free trial",
   "pricing.loading": "Loading…",
   "pricing.per_month": "/mo",

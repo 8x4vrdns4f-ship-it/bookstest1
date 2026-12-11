@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/contexts/LocaleContext";
+import { TIER_LIMITS, type Tier } from "@/lib/tierLimits";
 
 type FeatureValue = boolean | string;
 
@@ -13,35 +15,32 @@ interface Feature {
 }
 
 const features: Feature[] = [
-  { name: "Monthly Bookings", silver: "Up to 100", gold: "Up to 500", platinum: "Unlimited" },
-  { name: "Team Members", silver: "3", gold: "Up to 10", platinum: "Unlimited" },
+  { name: "Monthly bookings", silver: "Up to 100", gold: "Up to 500", platinum: "Unlimited" },
+  { name: "Team members", silver: "3", gold: "Up to 10", platinum: "Unlimited" },
   { name: "Services", silver: "Unlimited", gold: "Unlimited", platinum: "Unlimited" },
-  { name: "Bookable Resources", silver: false, gold: "Up to 10", platinum: "Unlimited" },
-  { name: "Booking Fee", silver: "30p, max £25/mo + Stripe fees", gold: "30p, max £25/mo + Stripe fees", platinum: "None" },
-  { name: "Automated Reminders", silver: "Email", gold: "Email", platinum: "Email" },
-  { name: "Reviews & Ratings", silver: false, gold: true, platinum: true },
+  { name: "Bookable resources", silver: false, gold: "Up to 10", platinum: "Unlimited" },
+  { name: "Booking fee", silver: "30p, max £25/mo + Stripe fees", gold: "30p, max £25/mo + Stripe fees", platinum: "None" },
+  { name: "Automated reminders", silver: "Email", gold: "Email", platinum: "Email" },
+  { name: "Reviews & ratings", silver: false, gold: true, platinum: true },
   { name: "Waitlist", silver: false, gold: true, platinum: true },
-  { name: "Email Campaigns", silver: false, gold: true, platinum: true },
-  { name: "Day & Rental Bookings", silver: false, gold: true, platinum: true },
-  { name: "Analytics & Reports", silver: "Basic", gold: "Advanced", platinum: "Advanced" },
-  { name: "Custom Branding", silver: false, gold: true, platinum: true },
+  { name: "Email campaigns", silver: false, gold: true, platinum: true },
+  { name: "Day & rental bookings", silver: false, gold: true, platinum: true },
+  { name: "Analytics & reports", silver: "Basic", gold: "Advanced", platinum: "Advanced" },
+  { name: "Custom branding", silver: false, gold: true, platinum: true },
   { name: "CSV Export", silver: false, gold: false, platinum: true },
-  { name: "Gift Codes", silver: false, gold: false, platinum: true },
+  { name: "Gift codes", silver: false, gold: false, platinum: true },
   { name: "API Access", silver: false, gold: false, platinum: true },
-  { name: "Remove BookSuite Badge", silver: false, gold: false, platinum: true },
-  { name: "Data History", silver: "6 months", gold: "2 years", platinum: "Unlimited" },
+  { name: "Remove BookSuite badge", silver: false, gold: false, platinum: true },
+  { name: "Data history", silver: "6 months", gold: "2 years", platinum: "Unlimited" },
   { name: "Support", silver: "Email", gold: "Priority, 24h response", platinum: "Priority, 1h response" },
 ];
 
 
-// Monthly prices in GBP; annual = 10 months' price for 12 months.
-const tiers = [
-  { key: "silver",   name: "Silver",   monthly: 25,  popular: false },
-  { key: "gold",     name: "Gold",     monthly: 59,  popular: true  },
-  { key: "platinum", name: "Platinum", monthly: 199, popular: false },
+const tiers: { key: Tier; name: string; popular: boolean }[] = [
+  { key: "silver",   name: "Silver",   popular: false },
+  { key: "gold",     name: "Gold",     popular: true  },
+  { key: "platinum", name: "Platinum", popular: false },
 ];
-
-const fmt = (n: number) => `£${Math.round(n).toLocaleString()}`;
 
 const renderValue = (value: FeatureValue, strong = false) => {
   if (value === true) return <Check size={18} className="mx-auto text-brand-deep" aria-label="Included" />;
@@ -51,19 +50,20 @@ const renderValue = (value: FeatureValue, strong = false) => {
 
 /** Plan comparison table. `embedded` is the Pricing page version: billing comes from the page and no extra buttons. */
 const TierComparison = ({ billing: billingProp, embedded = false }: { billing?: "monthly" | "annual"; embedded?: boolean }) => {
+  const { formatPrice } = useLocale();
   const [ownBilling, setBilling] = useState<"monthly" | "annual">("monthly");
   const billing = billingProp ?? ownBilling;
 
-  const priceFor = (monthly: number) =>
+  const priceFor = (tier: Tier) =>
     billing === "monthly"
-      ? { primary: `${fmt(monthly)}/mo`, sub: "billed monthly" }
-      : { primary: `${fmt(monthly * 10)}/yr`, sub: "12 months for the price of 10" };
+      ? { primary: `${formatPrice(TIER_LIMITS[tier].monthlyPriceGbp)}/mo`, sub: "billed monthly" }
+      : { primary: `${formatPrice(TIER_LIMITS[tier].yearlyPriceGbp)}/yr`, sub: "12 months for the price of 10" };
 
   return (
     <section className={embedded ? "" : "px-6 md:px-16 py-16"}>
       <div className={embedded ? "mb-10" : "text-center mb-8"}>
         {embedded && <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-brand-deep">Compare</p>}
-        <h2 className="text-balance-safe text-[1.875rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground md:text-[2.75rem]">Compare Plans</h2>
+        <h2 className="text-balance-safe text-[1.875rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground md:text-[2.75rem]">Compare plans</h2>
         <p className="mt-4 text-base text-muted-foreground md:text-lg">Find the right plan for your business</p>
       </div>
 
@@ -93,7 +93,7 @@ const TierComparison = ({ billing: billingProp, embedded = false }: { billing?: 
                 Feature
               </th>
               {tiers.map((tier) => {
-                const p = priceFor(tier.monthly);
+                const p = priceFor(tier.key);
                 return (
                   <th key={tier.name} scope="col" className="min-w-[120px] px-3 py-4 text-center md:px-6">
                     {tier.popular && (
