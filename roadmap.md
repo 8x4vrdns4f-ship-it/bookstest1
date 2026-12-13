@@ -26,3 +26,4 @@
 - [x] Live wording/health checks; payment-display status rules, bulk toast grammar and signup copy; 23 regression tests and build verification.
 - [x] Redesign the homepage into eight restrained sections, verify claims and test at 390px and 1440px.
 - [x] Shifts part 1: quick times, copy week, booking coverage, team hours, phone day view, print and tidy explainer; verified with mocked data only.
+- [x] Shifts part 2a: unpaid breaks, owner-only hourly pay and wage estimates; 173 tests and mocked desktop/phone checks.

@@ -9,7 +9,8 @@ import EmptyState from "@/components/app/EmptyState";
 import ListSkeleton from "@/components/app/ListSkeleton";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { bookingCoverageReason, countsForCoverage, DAY_KEYS, formatHours, onApprovedLeave, shiftHours, teamHoursForDate, ymd, type BookingLike, type DayHours, type ShiftLike, type TimeOffLike } from "@/lib/shiftsMath";
+import { bookingCoverageReason, countsForCoverage, DAY_KEYS, formatHours, netShiftHours, onApprovedLeave, teamHoursForDate, wageEstimate, wageForHours, ymd, type BookingLike, type DayHours, type ShiftLike, type TimeOffLike } from "@/lib/shiftsMath";
+import { money } from "@/lib/bookingCancel";
 import AddEmployeeDialog from "./AddEmployeeDialog";
 import WeeklyScheduleEditor, { Schedule, WEEKDAYS } from "./WeeklyScheduleEditor";
 import ShiftCellDialog, { type ShiftEmployee } from "./shifts/ShiftCellDialog";
@@ -21,11 +22,11 @@ const short = (time: string) => time.slice(0, 5).replace(/^0/, "").replace(":00"
 export const describeUsualWeek = (schedule?: Schedule | null) => {
   if (!schedule || !schedule.weekdays.length) return "No usual week set";
   const days = WEEKDAYS.filter((day) => schedule.weekdays.includes(day.v)).map((day) => day.l).join(", ");
-  const weekly = shiftHours(schedule.start_time, schedule.end_time) * schedule.weekdays.length;
+  const weekly = netShiftHours(schedule.start_time, schedule.end_time, schedule.break_minutes) * schedule.weekdays.length;
   return `${days} · ${schedule.start_time.slice(0, 5)}–${schedule.end_time.slice(0, 5)} · ${formatHours(weekly)}/week`;
 };
 
-const ShiftsView = ({ userId }: { userId: string }) => {
+const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay?: boolean }) => {
   const { toast } = useToast();
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [employees, setEmployees] = useState<ShiftEmployee[]>([]);
@@ -33,6 +34,8 @@ const ShiftsView = ({ userId }: { userId: string }) => {
   const [schedules, setSchedules] = useState<Record<string, Schedule>>({});
   const [timeOff, setTimeOff] = useState<TimeOffLike[]>([]);
   const [bookings, setBookings] = useState<BookingLike[]>([]);
+  const [pay, setPay] = useState<Record<string, number>>({});
+  const [currency, setCurrency] = useState("GBP");
   const [hours, setHours] = useState<Record<string, DayHours> | null>(null);
   const [closedDates, setClosedDates] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -59,13 +62,16 @@ const ShiftsView = ({ userId }: { userId: string }) => {
     setLoading(true);
     const [emp, sh, sc, leave, bs, ov, bk] = await Promise.all([
       supabase.from("employees").select("id, name, position").eq("user_id", userId).order("name"),
-      supabase.from("employee_shifts").select("id, employee_id, shift_date, start_time, end_time, is_override").eq("user_id", userId).gte("shift_date", from).lte("shift_date", to),
-      supabase.from("employee_schedules").select("id, employee_id, weekdays, start_time, end_time, effective_from").eq("user_id", userId),
+      supabase.from("employee_shifts").select("id, employee_id, shift_date, start_time, end_time, break_minutes, is_override").eq("user_id", userId).gte("shift_date", from).lte("shift_date", to),
+      supabase.from("employee_schedules").select("id, employee_id, weekdays, start_time, end_time, break_minutes, effective_from").eq("user_id", userId),
       supabase.from("time_off_requests").select("employee_id, start_date, end_date").eq("user_id", userId).eq("status", "approved").lte("start_date", to).gte("end_date", from),
-      supabase.from("business_settings").select("working_hours").eq("user_id", userId).maybeSingle(),
+      supabase.from("business_settings").select("working_hours, currency").eq("user_id", userId).maybeSingle(),
       supabase.from("date_overrides").select("override_date, closed").eq("user_id", userId).gte("override_date", from).lte("override_date", to),
       supabase.from("bookings").select("id, booking_date, booking_time, duration_minutes, assigned_employee_id, client_name, service, status").eq("user_id", userId).gte("booking_date", from).lte("booking_date", to).not("status", "in", "(cancelled,declined,expired)").order("booking_time"),
     ]);
+    const payRows = canViewPay
+      ? (await supabase.from("employee_pay").select("employee_id, hourly_rate").eq("user_id", userId)).data || []
+      : [];
     setEmployees((emp.data as ShiftEmployee[]) || []);
     setShifts((sh.data as ShiftLike[]) || []);
     const scheduleMap: Record<string, Schedule> = {};
@@ -73,12 +79,14 @@ const ShiftsView = ({ userId }: { userId: string }) => {
     setSchedules(scheduleMap);
     setTimeOff((leave.data as TimeOffLike[]) || []);
     setBookings((bk.data as BookingLike[]) || []);
+    setPay(Object.fromEntries(payRows.map((row) => [row.employee_id, Number(row.hourly_rate)])));
+    setCurrency(bs.data?.currency || "GBP");
     setHours((bs.data?.working_hours as unknown as Record<string, DayHours>) || null);
     setClosedDates(new Set((ov.data || []).filter((row) => row.closed).map((row) => row.override_date)));
     setLoading(false);
   };
 
-  useEffect(() => { if (ready) load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ready, from, userId]);
+  useEffect(() => { if (ready) load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ready, from, userId, canViewPay]);
   useEffect(() => {
     if (selectedDate < from || selectedDate > to) setSelectedDate(from);
   }, [from, to, selectedDate]);
@@ -95,6 +103,11 @@ const ShiftsView = ({ userId }: { userId: string }) => {
   const uncoveredFor = (date: string) => uncovered.filter((row) => row.booking.booking_date === date);
   const workingFor = (date: string) => employees.filter((employee) => shiftFor(employee.id, date) && !onLeave(employee.id, date)).length;
   const weekTeamHours = days.reduce((total, day) => total + teamHoursForDate(ymd(day), shifts, timeOff), 0);
+  const weekWages = useMemo(() => wageEstimate(shifts, timeOff, pay), [shifts, timeOff, pay]);
+  const wagesFor = (date: string) => wageEstimate(shifts.filter((shift) => shift.shift_date === date), timeOff, pay);
+  const employeeWeekHours = (employeeId: string) => shifts
+    .filter((shift) => shift.employee_id === employeeId && !onLeave(employeeId, shift.shift_date))
+    .reduce((total, shift) => total + netShiftHours(shift.start_time, shift.end_time, shift.break_minutes), 0);
 
   const noSchedules = employees.length > 0 && Object.keys(schedules).length === 0;
   const hasSchedules = Object.keys(schedules).length > 0;
@@ -224,7 +237,7 @@ const ShiftsView = ({ userId }: { userId: string }) => {
                           const date = ymd(day);
                           const shift = shiftFor(employee.id, date);
                           const leave = onLeave(employee.id, date);
-                          if (shift) total += shiftHours(shift.start_time, shift.end_time);
+                          if (shift && !leave) total += netShiftHours(shift.start_time, shift.end_time, shift.break_minutes);
                           return (
                             <td key={date} className="p-1.5">
                               <button
@@ -249,7 +262,10 @@ const ShiftsView = ({ userId }: { userId: string }) => {
                             </td>
                           );
                         })}
-                        <td className="p-2 pr-3 text-right font-medium text-foreground">{formatHours(total)}</td>
+                        <td className="p-2 pr-3 text-right font-medium text-foreground">
+                          {formatHours(total)}
+                          {canViewPay && pay[employee.id] !== undefined && <span className="text-xs font-normal text-muted-foreground print:hidden"> · {money(wageForHours(total, pay[employee.id]), currency)} est.</span>}
+                        </td>
                       </tr>
                     );
                   })}
@@ -276,9 +292,21 @@ const ShiftsView = ({ userId }: { userId: string }) => {
                     <td />
                   </tr>
                   <tr className="border-t border-border text-xs text-muted-foreground">
-                    <td className="sticky left-0 z-10 bg-card p-3 font-medium text-foreground print:static">Total hours</td>
-                    {days.map((day) => <td key={ymd(day)} className="p-2 text-center font-medium text-foreground">{formatHours(teamHoursForDate(ymd(day), shifts, timeOff))}</td>)}
-                    <td className="p-2 pr-3 text-right font-semibold text-foreground">{formatHours(weekTeamHours)}</td>
+                    <td className="sticky left-0 z-10 bg-card p-3 font-medium text-foreground print:static">
+                      Total hours
+                      {canViewPay && <span className="mt-1 block text-[10px] font-normal text-muted-foreground print:hidden">Wage estimate</span>}
+                    </td>
+                    {days.map((day) => {
+                      const date = ymd(day);
+                      return <td key={date} className="p-2 text-center font-medium text-foreground">
+                        {formatHours(teamHoursForDate(date, shifts, timeOff))}
+                        {canViewPay && <span className="mt-1 block text-[10px] font-normal text-muted-foreground print:hidden">{money(wagesFor(date).total, currency)}</span>}
+                      </td>;
+                    })}
+                    <td className="p-2 pr-3 text-right font-semibold text-foreground">
+                      {formatHours(weekTeamHours)}
+                      {canViewPay && <span className="mt-1 block text-[10px] font-normal text-muted-foreground print:hidden">{money(weekWages.total, currency)}</span>}
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -288,6 +316,7 @@ const ShiftsView = ({ userId }: { userId: string }) => {
               <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-warning" /> One-off change</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-warning/30" /> Holiday</span>
               <span>Click any day to change it.</span>
+              {canViewPay && weekWages.missingPay > 0 && <span>Wage estimate: pay not set for {weekWages.missingPay} {weekWages.missingPay === 1 ? "person" : "people"}.</span>}
             </div>
           </SectionCard>
 
@@ -316,22 +345,28 @@ const ShiftsView = ({ userId }: { userId: string }) => {
               <div className="flex min-h-[76px] items-center justify-center rounded-xl border border-border bg-card p-1 text-center">{coverageButton(selectedDate, true)}</div>
             </div>
 
-            <SectionCard title="Team" description={`${formatHours(teamHoursForDate(selectedDate, shifts, timeOff))} of working hours`} bodyClassName="p-3 pt-0">
+            <SectionCard title="Team" description={`${formatHours(teamHoursForDate(selectedDate, shifts, timeOff))} of working hours${canViewPay ? ` · Wage estimate ${money(wagesFor(selectedDate).total, currency)}` : ""}`} bodyClassName="p-3 pt-0">
               <div className="space-y-2">
                 {employees.map((employee) => {
                   const shift = shiftFor(employee.id, selectedDate);
                   const leave = onLeave(employee.id, selectedDate);
+                  const weekHours = employeeWeekHours(employee.id);
+                  const rate = pay[employee.id];
                   return (
                     <button key={employee.id} type="button" onClick={() => setCell({ emp: employee, date: selectedDate })} className={cn("flex min-h-[64px] w-full items-center justify-between gap-3 rounded-xl border p-3 text-left", leave ? "border-warning/40 bg-warning/10" : shift ? "border-primary/30 bg-primary/10" : "border-dashed border-border bg-secondary/50")}>
                       <span className="min-w-0"><span className="block truncate text-sm font-medium text-foreground">{employee.name}</span><span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{describeUsualWeek(schedules[employee.id])}</span></span>
-                      <span className={cn("flex shrink-0 items-center gap-1.5 text-sm font-medium", leave ? "text-warning" : shift ? "text-foreground" : "text-muted-foreground")}>
-                        {shift?.is_override && !leave && <span className="h-1.5 w-1.5 rounded-full bg-warning" />}
-                        {leave ? "Holiday" : shift ? `${short(shift.start_time)}–${short(shift.end_time)}` : "Off"}<Pencil size={13} className="text-muted-foreground" />
+                      <span className="shrink-0 text-right">
+                        <span className={cn("flex items-center justify-end gap-1.5 text-sm font-medium", leave ? "text-warning" : shift ? "text-foreground" : "text-muted-foreground")}>
+                          {shift?.is_override && !leave && <span className="h-1.5 w-1.5 rounded-full bg-warning" />}
+                          {leave ? "Holiday" : shift ? `${short(shift.start_time)}–${short(shift.end_time)}` : "Off"}<Pencil size={13} className="text-muted-foreground" />
+                        </span>
+                        <span className="mt-1 block text-[11px] text-muted-foreground">{formatHours(weekHours)} this week{canViewPay && rate !== undefined ? ` · ${money(wageForHours(weekHours, rate), currency)} est.` : ""}</span>
                       </span>
                     </button>
                   );
                 })}
               </div>
+              {canViewPay && wagesFor(selectedDate).missingPay > 0 && <p className="mt-3 text-[11px] text-muted-foreground">Wage estimate: pay not set for {wagesFor(selectedDate).missingPay} {wagesFor(selectedDate).missingPay === 1 ? "person" : "people"}.</p>}
             </SectionCard>
           </div>
         </>
@@ -343,7 +378,7 @@ const ShiftsView = ({ userId }: { userId: string }) => {
             <DialogTitle>{usualFor?.name}'s usual week</DialogTitle>
             <DialogDescription>The days and hours they normally work. We'll fill in their shifts for you.</DialogDescription>
           </DialogHeader>
-          {usualFor && <WeeklyScheduleEditor userId={userId} employeeId={usualFor.id} onSaved={() => { setUsualFor(null); load(); }} />}
+          {usualFor && <WeeklyScheduleEditor userId={userId} employeeId={usualFor.id} canViewPay={canViewPay} currency={currency} onSaved={() => { setUsualFor(null); load(); }} />}
         </DialogContent>
       </Dialog>
 

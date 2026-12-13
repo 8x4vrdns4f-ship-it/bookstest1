@@ -965,8 +965,39 @@ export type Database = {
           },
         ]
       }
+      employee_pay: {
+        Row: {
+          employee_id: string
+          hourly_rate: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          employee_id: string
+          hourly_rate: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          employee_id?: string
+          hourly_rate?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_pay_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_schedules: {
         Row: {
+          break_minutes: number
           created_at: string
           effective_from: string
           employee_id: string
@@ -979,6 +1010,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          break_minutes?: number
           created_at?: string
           effective_from?: string
           employee_id: string
@@ -990,6 +1022,7 @@ export type Database = {
           weekdays?: number[]
         }
         Update: {
+          break_minutes?: number
           created_at?: string
           effective_from?: string
           employee_id?: string
@@ -1045,6 +1078,7 @@ export type Database = {
       }
       employee_shifts: {
         Row: {
+          break_minutes: number
           created_at: string
           employee_id: string
           end_time: string
@@ -1057,6 +1091,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          break_minutes?: number
           created_at?: string
           employee_id: string
           end_time?: string
@@ -1068,6 +1103,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          break_minutes?: number
           created_at?: string
           employee_id?: string
           end_time?: string

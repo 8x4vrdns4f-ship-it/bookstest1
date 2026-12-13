@@ -6,9 +6,10 @@ export type ShiftLike = {
   shift_date: string;
   start_time: string;
   end_time: string;
+  break_minutes?: number;
   is_override?: boolean;
 };
-export type ScheduleLike = { weekdays: number[]; start_time: string; end_time: string };
+export type ScheduleLike = { weekdays: number[]; start_time: string; end_time: string; break_minutes?: number };
 export type DayHours = { open: string; close: string; closed: boolean };
 export type TimeOffLike = { employee_id: string; start_date: string; end_date: string };
 export type SkipLike = { employee_id: string; skip_date: string };
@@ -30,7 +31,11 @@ export const minutes = (time: string) => {
   return hours * 60 + mins;
 };
 export const shiftHours = (start: string, end: string) => Math.max(0, (minutes(end) - minutes(start)) / 60);
+export const netShiftHours = (start: string, end: string, breakMinutes = 0) =>
+  Math.max(0, shiftHours(start, end) - Math.max(0, breakMinutes) / 60);
 export const formatHours = (value: number) => Number.isInteger(value) ? `${value}h` : `${value.toFixed(1)}h`;
+export const wageForHours = (hours: number, hourlyRate: number) => Math.round((hours * hourlyRate + Number.EPSILON) * 100) / 100;
+export const BREAK_OPTIONS = [0, 15, 30, 45, 60] as const;
 export const onApprovedLeave = (timeOff: TimeOffLike[], employeeId: string, date: string) =>
   timeOff.some((row) => row.employee_id === employeeId && row.start_date <= date && row.end_date >= date);
 
@@ -75,7 +80,7 @@ export type CopyOperation = {
   employeeId: string;
   date: string;
   deleteShiftIds: string[];
-  shift?: { start: string; end: string };
+  shift?: { start: string; end: string; breakMinutes: number };
   skip: "delete" | "upsert";
 };
 export type CopyWeekPlan = { operations: CopyOperation[]; skipped: number };
@@ -110,14 +115,14 @@ export function planCopyWeek(input: {
         const targetSkip = input.skips.some((row) => row.employee_id === employeeId && row.skip_date === targetDate);
         if (input.mode === "empty") {
           if (!source || targets.length > 0 || targetSkip) continue;
-          operations.push({ employeeId, date: targetDate, deleteShiftIds: [], shift: { start: source.start_time.slice(0, 5), end: source.end_time.slice(0, 5) }, skip: "delete" });
+          operations.push({ employeeId, date: targetDate, deleteShiftIds: [], shift: { start: source.start_time.slice(0, 5), end: source.end_time.slice(0, 5), breakMinutes: source.break_minutes ?? 0 }, skip: "delete" });
           continue;
         }
         operations.push({
           employeeId,
           date: targetDate,
           deleteShiftIds: targets.map((row) => row.id),
-          shift: source ? { start: source.start_time.slice(0, 5), end: source.end_time.slice(0, 5) } : undefined,
+          shift: source ? { start: source.start_time.slice(0, 5), end: source.end_time.slice(0, 5), breakMinutes: source.break_minutes ?? 0 } : undefined,
           skip: source ? "delete" : "upsert",
         });
       }
@@ -153,5 +158,16 @@ export function bookingCoverageReason(
 export function teamHoursForDate(date: string, shifts: ShiftLike[], timeOff: TimeOffLike[]) {
   return shifts
     .filter((shift) => shift.shift_date === date && !onApprovedLeave(timeOff, shift.employee_id, date))
-    .reduce((total, shift) => total + shiftHours(shift.start_time, shift.end_time), 0);
+    .reduce((total, shift) => total + netShiftHours(shift.start_time, shift.end_time, shift.break_minutes), 0);
+}
+
+/** Total estimated wages and how many working people are excluded because pay is unset. */
+export function wageEstimate(shifts: ShiftLike[], timeOff: TimeOffLike[], pay: Record<string, number>) {
+  const working = shifts.filter((shift) => !onApprovedLeave(timeOff, shift.employee_id, shift.shift_date));
+  const missingPay = new Set(working.filter((shift) => pay[shift.employee_id] === undefined).map((shift) => shift.employee_id)).size;
+  const total = working.reduce((sum, shift) => {
+    const rate = pay[shift.employee_id];
+    return rate === undefined ? sum : sum + netShiftHours(shift.start_time, shift.end_time, shift.break_minutes) * rate;
+  }, 0);
+  return { total: wageForHours(total, 1), missingPay };
 }

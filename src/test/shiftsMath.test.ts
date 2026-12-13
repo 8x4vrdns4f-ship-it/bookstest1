@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingCoverageReason, countsForCoverage, planCopyWeek, quickTimes, teamHoursForDate, type BookingLike, type ShiftLike } from "@/lib/shiftsMath";
+import { bookingCoverageReason, countsForCoverage, netShiftHours, planCopyWeek, quickTimes, teamHoursForDate, wageEstimate, wageForHours, type BookingLike, type ShiftLike } from "@/lib/shiftsMath";
 
 const shift = (id: string, employee = "e1", date = "2026-12-14", start = "09:00", end = "17:00"): ShiftLike => ({ id, employee_id: employee, shift_date: date, start_time: start, end_time: end, is_override: false });
 const booking = (patch: Partial<BookingLike> = {}): BookingLike => ({ id: "b1", booking_date: "2026-12-14", booking_time: "10:00", duration_minutes: 60, assigned_employee_id: null, client_name: "Ada Lovelace", service: "Cut", status: "confirmed", ...patch });
@@ -48,6 +48,13 @@ describe("copy week planning", () => {
     const plan = planCopyWeek({ ...base, weeks: 1, mode: "replace", shifts: [shift("target", "e1", "2026-12-21")] });
     expect(plan.operations[0]).toMatchObject({ date: "2026-12-21", deleteShiftIds: ["target"], skip: "upsert", shift: undefined });
   });
+  it("copies the source shift's unpaid break in both modes", () => {
+    const source = { ...shift("source"), break_minutes: 30 };
+    for (const mode of ["empty", "replace"] as const) {
+      const plan = planCopyWeek({ ...base, weeks: 1, mode, shifts: [source] });
+      expect(plan.operations[0].shift).toEqual({ start: "09:00", end: "17:00", breakMinutes: 30 });
+    }
+  });
 });
 
 describe("booking coverage", () => {
@@ -77,5 +84,19 @@ describe("team hours", () => {
   it("sums working shifts and excludes approved holiday", () => {
     expect(teamHoursForDate("2026-12-14", [shift("1"), shift("2", "e2", "2026-12-14", "10:00", "12:30")], [])).toBe(10.5);
     expect(teamHoursForDate("2026-12-14", [shift("1")], [{ employee_id: "e1", start_date: "2026-12-14", end_date: "2026-12-14" }])).toBe(0);
+  });
+});
+
+describe("net hours and wage estimates", () => {
+  it("subtracts unpaid breaks without making hours negative", () => {
+    expect(netShiftHours("09:00", "17:00", 30)).toBe(7.5);
+    expect(netShiftHours("09:00", "09:15", 30)).toBe(0);
+    expect(teamHoursForDate("2026-12-14", [{ ...shift("1"), break_minutes: 30 }], [])).toBe(7.5);
+  });
+  it("calculates pay from net hours and leaves unset pay and holidays out", () => {
+    const shifts = [{ ...shift("1"), break_minutes: 30 }, shift("2", "e2", "2026-12-14", "10:00", "12:30")];
+    expect(wageForHours(32, 11)).toBe(352);
+    expect(wageEstimate(shifts, [], { e1: 10 })).toEqual({ total: 75, missingPay: 1 });
+    expect(wageEstimate([shift("1")], [{ employee_id: "e1", start_date: "2026-12-14", end_date: "2026-12-14" }], { e1: 10 })).toEqual({ total: 0, missingPay: 0 });
   });
 });

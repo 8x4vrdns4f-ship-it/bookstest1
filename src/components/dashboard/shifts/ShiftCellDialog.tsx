@@ -6,9 +6,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TimeField } from "@/components/ui/date-time-fields";
 import { useToast } from "@/hooks/use-toast";
-import { formatHours, quickTimes, shiftHours, type DayHours, type ShiftLike } from "@/lib/shiftsMath";
+import { BREAK_OPTIONS, formatHours, netShiftHours, quickTimes, type DayHours, type ShiftLike } from "@/lib/shiftsMath";
 import type { Schedule } from "../WeeklyScheduleEditor";
 
 export type ShiftEmployee = { id: string; name: string; position: string | null };
@@ -28,6 +29,7 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
   const [on, setOn] = useState(!!shift);
   const [start, setStart] = useState(shift?.start_time.slice(0, 5) || schedule?.start_time.slice(0, 5) || "09:00");
   const [end, setEnd] = useState(shift?.end_time.slice(0, 5) || schedule?.end_time.slice(0, 5) || "17:00");
+  const [breakMinutes, setBreakMinutes] = useState(String(shift?.break_minutes ?? schedule?.break_minutes ?? 0));
   const [makeUsual, setMakeUsual] = useState(false);
   const [saving, setSaving] = useState(false);
   const choices = quickTimes(schedule, dayHours, weekShifts);
@@ -39,14 +41,14 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
       if (on) {
         await supabase.from("employee_shift_skips").delete().eq("employee_id", emp.id).eq("skip_date", date);
         if (shift) {
-          const { error } = await supabase.from("employee_shifts").update({ start_time: start, end_time: end, is_override: !makeUsual }).eq("id", shift.id);
+          const { error } = await supabase.from("employee_shifts").update({ start_time: start, end_time: end, break_minutes: Number(breakMinutes), is_override: !makeUsual }).eq("id", shift.id);
           if (error) throw error;
         } else {
-          const { error } = await supabase.from("employee_shifts").insert({ user_id: userId, employee_id: emp.id, shift_date: date, start_time: start, end_time: end, is_override: true });
+          const { error } = await supabase.from("employee_shifts").insert({ user_id: userId, employee_id: emp.id, shift_date: date, start_time: start, end_time: end, break_minutes: Number(breakMinutes), is_override: true });
           if (error) throw error;
         }
         if (makeUsual && schedule) {
-          await supabase.from("employee_schedules").update({ start_time: start, end_time: end }).eq("employee_id", emp.id);
+          await supabase.from("employee_schedules").update({ start_time: start, end_time: end, break_minutes: Number(breakMinutes) }).eq("employee_id", emp.id);
           await supabase.rpc("apply_employee_schedule", { _employee_id: emp.id, _from: format(new Date(), "yyyy-MM-dd"), _replace: true });
         }
       } else if (shift) {
@@ -97,7 +99,16 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
                 <TimeField value={start} onChange={(event) => setStart(event.target.value)} />
                 <span className="text-muted-foreground">to</span>
                 <TimeField value={end} onChange={(event) => setEnd(event.target.value)} />
-                <span className="ml-auto text-xs text-muted-foreground">{formatHours(shiftHours(start, end))}</span>
+                <span className="ml-auto text-right text-xs text-muted-foreground">
+                  {start}–{end}{Number(breakMinutes) > 0 ? ` · ${breakMinutes}m break` : ""} · {formatHours(netShiftHours(start, end, Number(breakMinutes)))}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Label htmlFor="cell-break" className="text-sm text-muted-foreground">Unpaid break</Label>
+                <Select value={breakMinutes} onValueChange={setBreakMinutes}>
+                  <SelectTrigger id="cell-break" className="min-h-11 w-32 bg-secondary"><SelectValue /></SelectTrigger>
+                  <SelectContent>{BREAK_OPTIONS.map((value) => <SelectItem key={value} value={String(value)}>{value === 0 ? "None" : `${value} min`}</SelectItem>)}</SelectContent>
+                </Select>
               </div>
             </>
           )}

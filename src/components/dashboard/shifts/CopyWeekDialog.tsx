@@ -34,7 +34,7 @@ export default function CopyWeekDialog({ userId, sourceWeekStart, employees, hou
     setLoading(true);
     (async () => {
       const [shiftRows, skipRows, leaveRows, overrideRows] = await Promise.all([
-        supabase.from("employee_shifts").select("id, employee_id, shift_date, start_time, end_time, is_override").eq("user_id", userId).gte("shift_date", sourceWeekStart).lte("shift_date", targetEnd),
+        supabase.from("employee_shifts").select("id, employee_id, shift_date, start_time, end_time, break_minutes, is_override").eq("user_id", userId).gte("shift_date", sourceWeekStart).lte("shift_date", targetEnd),
         supabase.from("employee_shift_skips").select("employee_id, skip_date").eq("user_id", userId).gte("skip_date", sourceWeekStart).lte("skip_date", targetEnd),
         supabase.from("time_off_requests").select("employee_id, start_date, end_date").eq("user_id", userId).eq("status", "approved").lte("start_date", targetEnd).gte("end_date", sourceWeekStart),
         supabase.from("date_overrides").select("override_date, closed").eq("user_id", userId).gte("override_date", sourceWeekStart).lte("override_date", targetEnd),
@@ -81,6 +81,7 @@ export default function CopyWeekDialog({ userId, sourceWeekStart, employees, hou
             shift_date: operation.date,
             start_time: operation.shift.start,
             end_time: operation.shift.end,
+            break_minutes: operation.shift.breakMinutes,
             is_override: true,
           });
           if (error) throw error;
