@@ -20,7 +20,7 @@ type Row = {
 const fmt = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
-const TimeOffRequestsCard = ({ userId }: { userId: string }) => {
+const TimeOffRequestsCard = ({ userId, onPendingCountChange }: { userId: string; onPendingCountChange?: (count: number) => void }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState<Row[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -41,6 +41,7 @@ const TimeOffRequestsCard = ({ userId }: { userId: string }) => {
     ]);
     const list = (reqRes.data as Row[]) || [];
     setRows(list);
+    onPendingCountChange?.(list.filter((row) => row.status === "pending").length);
     const map: Record<string, string> = {};
     (empRes.data || []).forEach((e: { id: string; name: string }) => { map[e.id] = e.name; });
     setNames(map);
@@ -59,7 +60,7 @@ const TimeOffRequestsCard = ({ userId }: { userId: string }) => {
     }));
     setDayCounts(counts);
     setBalances(bals);
-  }, [userId]);
+  }, [userId, onPendingCountChange]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -89,7 +90,7 @@ const TimeOffRequestsCard = ({ userId }: { userId: string }) => {
   if (rows.length === 0) return null;
 
   return (
-    <Card className="bg-card border-border mt-6">
+    <Card id="time-off-requests" className="scroll-mt-24 bg-card border-border">
       <CardHeader className="pb-3">
         <CardTitle className="text-foreground text-base flex items-center gap-2">
           <CalendarOff size={16} /> Time off requests

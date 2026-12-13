@@ -26,9 +26,10 @@ import {
 interface AddEmployeeDialogProps {
   userId: string;
   onEmployeeAdded?: () => void;
+  triggerLabel?: string;
 }
 
-const AddEmployeeDialog = ({ userId, onEmployeeAdded }: AddEmployeeDialogProps) => {
+const AddEmployeeDialog = ({ userId, onEmployeeAdded, triggerLabel = "Add Employee" }: AddEmployeeDialogProps) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [roles, setRoles] = useState<Array<{ id: string; name: string }>>([]);
@@ -116,7 +117,7 @@ const AddEmployeeDialog = ({ userId, onEmployeeAdded }: AddEmployeeDialogProps) 
         className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm"
       >
         <UserPlus size={16} />
-        Add Employee
+        {triggerLabel}
       </Button>
       <AppDialog
         open={open}
