@@ -1,7 +1,7 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, Users, Clock, Code2, Plus, ArrowUpRight } from "lucide-react";
+import { CalendarDays, Users, Clock, Code2, Plus, ArrowUpRight, Inbox } from "lucide-react";
 import StatCard from "@/components/app/StatCard";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +34,7 @@ type StatCard = {
   value: string;
   icon: React.ComponentType<{ className?: string }>;
   hint?: string;
+  to: string;
 };
 
 export default function Dashboard() {
@@ -41,7 +42,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { tier } = useSubscription();
   const canSeeAdvanced = tier ? TIER_LIMITS[tier].advancedAnalytics : false;
-  const [stats, setStats] = useState({ todayBookings: 0, totalClients: 0, upcoming: 0 });
+  const [stats, setStats] = useState({ todayBookings: 0, totalClients: 0, upcoming: 0, pending: 0 });
   const [statsLoading, setStatsLoading] = useState(true);
   const [hasAnyActivity, setHasAnyActivity] = useState(true);
 
@@ -54,11 +55,13 @@ export default function Dashboard() {
       supabase.from("clients").select("id", { count: "exact", head: true }),
       supabase.from("bookings").select("id", { count: "exact", head: true }).gte("booking_date", today).in("status", ["pending", "confirmed"]),
       supabase.from("bookings").select("id", { count: "exact", head: true }),
-    ]).then(([t, c, u, all]) => {
+      supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    ]).then(([t, c, u, all, pend]) => {
       setStats({
         todayBookings: t.count || 0,
         totalClients: c.count || 0,
         upcoming: u.count || 0,
+        pending: pend.count || 0,
       });
       setHasAnyActivity((all.count || 0) > 0 || (c.count || 0) > 0);
       setStatsLoading(false);
@@ -72,9 +75,10 @@ export default function Dashboard() {
   const isReceptionist = role.name === "receptionist";
 
   const statCards: StatCard[] = [
-    { label: "Bookings today", value: String(stats.todayBookings), icon: CalendarDays, hint: "Confirmed & pending" },
-    { label: "Total clients", value: String(stats.totalClients), icon: Users, hint: "Lifetime" },
-    { label: "Upcoming", value: String(stats.upcoming), icon: Clock, hint: "From today onwards" },
+    { label: "Bookings today", value: String(stats.todayBookings), icon: CalendarDays, hint: "Confirmed & pending", to: "/dashboard/bookings" },
+    { label: "Upcoming", value: String(stats.upcoming), icon: Clock, hint: "From today onwards", to: "/dashboard/bookings" },
+    { label: "Total clients", value: String(stats.totalClients), icon: Users, hint: "Lifetime", to: "/dashboard/clients" },
+    { label: "Requests waiting", value: String(stats.pending), icon: Inbox, hint: "Pending bookings", to: "/dashboard/bookings" },
   ];
 
   return (
@@ -114,24 +118,25 @@ export default function Dashboard() {
       {isReceptionist ? (
         <ReceptionistView businessUserId={businessUserId} />
       ) : (
-        <div className="space-y-8">
-          {isOwner && <SubscriptionWidget />}
-          {isOwner && <OnboardingChecklist userId={user.id} />}
-          {isOwner && <PaymentsCard userId={user.id} />}
-          {isOwner && <UsageBanner userId={businessUserId} />}
-
-          {/* Zero state: no bookings and no clients at all */}
-          {isOwner && !statsLoading && !hasAnyActivity && (
-            <BookingLinkCard userId={user.id} />
-          )}
-
-          {isOwner && <ShareKitCard userId={user.id} />}
+        <div className="space-y-6 md:space-y-8">
+          {/* Needs you: hidden by CSS while none of its cards render anything */}
+          <section
+            aria-label="Needs you"
+            className="space-y-3 [&:not(:has([data-needs]>*))]:hidden"
+          >
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Needs you</h2>
+            <div data-needs className="space-y-4 [&>*]:!mb-0">
+              <BookingRequestsCard userId={businessUserId} hideWhenEmpty />
+              {role.canApprove && <JoinRequestsCard businessUserId={businessUserId} hideWhenEmpty />}
+              {isOwner && <OnboardingChecklist userId={user.id} />}
+            </div>
+          </section>
 
           {/* Stats */}
           {statsLoading ? (
-            <StatsSkeleton />
+            <StatsSkeleton count={4} className="grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5" />
           ) : hasAnyActivity ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
               {statCards.map((stat) => (
                 <StatCard
                   key={stat.label}
@@ -139,61 +144,81 @@ export default function Dashboard() {
                   value={stat.value}
                   hint={stat.hint}
                   icon={<stat.icon className="h-[18px] w-[18px]" />}
+                  onClick={() => navigate(stat.to)}
+                  className="p-4 md:p-5"
                 />
               ))}
             </div>
           ) : null}
 
+          <div className="grid gap-6 md:gap-8 lg:grid-cols-3 lg:grid-rows-[auto_1fr] items-start">
+            {/* Recent bookings */}
+            <Card className={`surface-card min-w-0 ${isOwner ? "lg:col-span-2" : "lg:col-span-3"}`}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                <CardTitle className="text-base font-semibold">Recent bookings</CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate("/dashboard/bookings")}
+                  className="text-primary hover:text-primary hover:bg-primary/10 gap-1"
+                >
+                  View all <ArrowUpRight className="h-3.5 w-3.5" />
+                </Button>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <BookingsList userId={businessUserId} />
+              </CardContent>
+            </Card>
 
-          {/* Recent bookings */}
-          <Card className="surface-card">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-base font-semibold">Recent bookings</CardTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/dashboard/bookings")}
-                className="text-primary hover:text-primary hover:bg-primary/10 gap-1"
-              >
-                View all <ArrowUpRight className="h-3.5 w-3.5" />
-              </Button>
-            </CardHeader>
-            <CardContent className="pt-0 space-y-4">
-              <BookingRequestsCard userId={businessUserId} />
-              <BookingsList userId={businessUserId} />
-            </CardContent>
-          </Card>
+            {/* Side column (owner only): money, plan, sharing, team */}
+            {isOwner && (
+              <div className="min-w-0 space-y-6 lg:col-start-3 lg:row-start-1 lg:row-span-2 [&>*]:!mb-0 [&>div>div.justify-between]:flex-wrap">
+                <PaymentsCard userId={user.id} />
+                <SubscriptionWidget />
+                <UsageBanner userId={businessUserId} />
+                {/* Zero state: no bookings and no clients at all */}
+                {!statsLoading && !hasAnyActivity && <BookingLinkCard userId={user.id} />}
+                <ShareKitCard userId={user.id} />
+                {tier && TIER_LIMITS[tier].giftCodes && <GiftCodesCard />}
+                <Card className="surface-card">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base font-semibold">Your team</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0 space-y-3">
+                    <p className="text-sm text-muted-foreground">Add people so bookings can be assigned to them.</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <AddEmployeeDialog userId={user.id} triggerLabel="Add team member" />
+                      <Link
+                        to="/dashboard/staff"
+                        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                      >
+                        Manage staff <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
 
-          {isOwner && tier && TIER_LIMITS[tier].giftCodes && <GiftCodesCard />}
-
-          {role.canApprove && <JoinRequestsCard businessUserId={businessUserId} />}
-
-          {/* Charts */}
-          {hasAnyActivity && (
-            <div>
-              {canSeeAdvanced ? (
-                <DashboardCharts userId={businessUserId} />
-              ) : (
-                <div className="relative min-h-[260px]">
-                  <LockedFeature
-                    requiredTier="gold"
-                    title="Advanced Analytics"
-                    description="Charts, trends and revenue insights are available on Gold and Platinum."
-                  >
-                    <DashboardCharts userId={businessUserId} />
-                  </LockedFeature>
-                </div>
-              )}
-            </div>
-          )}
-
-
-
-          {isOwner && (
-            <div className="flex justify-end">
-              <AddEmployeeDialog userId={user.id} />
-            </div>
-          )}
+            {/* Charts */}
+            {hasAnyActivity && (
+              <div className={`min-w-0 ${isOwner ? "lg:col-span-2" : "lg:col-span-3"}`}>
+                {canSeeAdvanced ? (
+                  <DashboardCharts userId={businessUserId} />
+                ) : (
+                  <div className="relative min-h-[260px]">
+                    <LockedFeature
+                      requiredTier="gold"
+                      title="Advanced Analytics"
+                      description="Charts, trends and revenue insights are available on Gold and Platinum."
+                    >
+                      <DashboardCharts userId={businessUserId} />
+                    </LockedFeature>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </>

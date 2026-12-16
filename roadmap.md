@@ -28,3 +28,4 @@
 - [x] Shifts part 1: quick times, copy week, booking coverage, team hours, phone day view, print and tidy explainer; verified with mocked data only.
 - [x] Shifts part 2a: unpaid breaks, owner-only hourly pay and wage estimates; 173 tests and mocked desktop/phone checks.
 - [x] Staff page redesign: summary stats, one responsive team view, compact invites and prioritised time off; 173 tests and mocked desktop/phone checks.
+- [x] Dashboard home layout: Needs you section, 4 clickable stats, two-column desktop with side cards and Your team; 173 tests and mocked desktop/phone checks.

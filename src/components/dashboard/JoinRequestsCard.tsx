@@ -24,7 +24,7 @@ type JoinRequest = {
 
 type Role = { id: string; name: string; is_builtin: boolean };
 
-const JoinRequestsCard = ({ businessUserId }: { businessUserId: string }) => {
+const JoinRequestsCard = ({ businessUserId, hideWhenEmpty = false }: { businessUserId: string; hideWhenEmpty?: boolean }) => {
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [acceptOpen, setAcceptOpen] = useState<JoinRequest | null>(null);
@@ -108,6 +108,8 @@ const JoinRequestsCard = ({ businessUserId }: { businessUserId: string }) => {
     toast({ title: "Request declined" });
     setDeclineOpen(null); setReason(""); load();
   };
+
+  if (hideWhenEmpty && requests.length === 0) return null;
 
   return (
     <>

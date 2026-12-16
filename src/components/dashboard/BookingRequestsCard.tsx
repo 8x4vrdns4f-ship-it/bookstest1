@@ -47,7 +47,7 @@ function relativeTime(iso: string): string {
   return `${Math.round(hrs / 24)}d ago`;
 }
 
-const BookingRequestsCard = ({ userId }: { userId: string }) => {
+const BookingRequestsCard = ({ userId, hideWhenEmpty = false }: { userId: string; hideWhenEmpty?: boolean }) => {
   const [active, setActive] = useState<PendingRow[]>([]);
   const [expired, setExpired] = useState<PendingRow[]>([]);
   const [ttlHours, setTtlHours] = useState<number>(48);
@@ -137,6 +137,7 @@ const BookingRequestsCard = ({ userId }: { userId: string }) => {
   };
 
   const bothEmpty = active.length === 0 && expired.length === 0;
+  if (hideWhenEmpty && bothEmpty) return null;
 
   return (
     <SectionCard

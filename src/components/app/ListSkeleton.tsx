@@ -27,9 +27,9 @@ export default function ListSkeleton({ rows = 3, className }: Props) {
   );
 }
 
-export function StatsSkeleton({ count = 3 }: { count?: number }) {
+export function StatsSkeleton({ count = 3, className }: { count?: number; className?: string }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5" aria-hidden>
+    <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5", className)} aria-hidden>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="rounded-[20px] border border-border bg-card p-5 space-y-3">
           <Skeleton className="h-3 w-24" />
