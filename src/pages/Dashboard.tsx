@@ -166,7 +166,7 @@ export default function Dashboard() {
                 </Button>
               </CardHeader>
               <CardContent className="pt-0">
-                <BookingsList userId={businessUserId} />
+                <BookingsList userId={businessUserId} compact />
               </CardContent>
             </Card>
 

@@ -1,6 +1,9 @@
 import { DateField, NumberField, TimeField } from "@/components/ui/date-time-fields";
 import { PUBLIC_SITE_URL } from "@/lib/publicUrl";
 import { useEffect, useState, useMemo, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import { BOOKING_TABS, type BookingsTab, dayHeading, groupByDay, isUnassigned, tabBookings, tabCounts } from "@/lib/bookingsView";
+import { ymd } from "@/lib/shiftsMath";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +20,6 @@ import { sendEmail, formatDate, formatTime } from "@/lib/sendEmail";
 import { cancelBookingAsOwner, cancelToastText, hasPaymentRecord, chargedAmount, money, type PaymentFields } from "@/lib/bookingCancel";
 import SectionCard from "@/components/app/SectionCard";
 import EmptyState from "@/components/app/EmptyState";
-import { bookingDisplayDate } from "@/lib/bookingDisplayDate";
 
 
 type Booking = {
@@ -43,7 +45,18 @@ const statusStyle: Record<string, { pill: string; dot: string; label: string }> 
   completed:  { pill: "text-muted-foreground bg-secondary/60 border-border",    dot: "bg-muted-foreground", label: "Completed" },
 };
 
-const BookingsList = ({ userId }: { userId: string }) => {
+type Props = {
+  userId: string;
+  /** Dashboard home: upcoming only, 5 rows, no tabs. */
+  compact?: boolean;
+  /** Lets a page header open the "Add booking" dialog. */
+  addOpen?: boolean;
+  onAddOpenChange?: (open: boolean) => void;
+};
+
+const PAGE_SIZE = 30;
+
+const BookingsList = ({ userId, compact, addOpen, onAddOpenChange }: Props) => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [employeesMap, setEmployeesMap] = useState<Record<string, string>>({});
   const [employeesList, setEmployeesList] = useState<{ id: string; name: string }[]>([]);
@@ -53,7 +66,23 @@ const BookingsList = ({ userId }: { userId: string }) => {
   const [retrying, setRetrying] = useState<string | null>(null);
   const [busyBookings, setBusyBookings] = useState<Set<string>>(new Set());
   const busyBookingsRef = useRef(new Set<string>());
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = addOpen ?? ownOpen;
+  const setOpen = (v: boolean) => (onAddOpenChange ? onAddOpenChange(v) : setOwnOpen(v));
+  const [params, setParams] = useSearchParams();
+  const urlTab = params.get("view") as BookingsTab | null;
+  const tab: BookingsTab = !compact && BOOKING_TABS.some((t) => t.id === urlTab) ? urlTab! : "upcoming";
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const setTab = (t: BookingsTab) => {
+    setShown(PAGE_SIZE);
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (t === "upcoming") next.delete("view"); else next.set("view", t);
+      return next;
+    }, { replace: true });
+  };
+  const today = ymd(new Date());
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [onlyUnassigned, setOnlyUnassigned] = useState(false);
@@ -122,18 +151,27 @@ const BookingsList = ({ userId }: { userId: string }) => {
     if (fresh && fresh !== detail) setDetail(fresh);
   }, [bookings, detail]);
 
+  const hasStaff = employeesList.length > 0;
+  const hasStatusFilter = tab === "past" || tab === "all";
+  const counts = useMemo(() => tabCounts(bookings, today, hasStaff), [bookings, today, hasStaff]);
   const filtered = useMemo(() => {
     const q = search.trim().toUpperCase();
-    const base = onlyUnassigned
-      ? bookings.filter((b) => !b.assigned_employee_id && !["cancelled", "declined", "completed"].includes(b.status))
-      : bookings;
+    let base = tabBookings(bookings, tab, today, hasStaff);
+    if (onlyUnassigned) base = base.filter(isUnassigned);
+    if (hasStatusFilter && statusFilter !== "all") base = base.filter((b) => b.status === statusFilter);
     if (!q) return base;
     return base.filter((b) =>
       (b.confirmation_code || "").toUpperCase().includes(q) ||
       b.client_name.toUpperCase().includes(q) ||
       (b.client_email || "").toUpperCase().includes(q)
     );
-  }, [bookings, search, onlyUnassigned]);
+  }, [bookings, search, onlyUnassigned, tab, today, hasStaff, hasStatusFilter, statusFilter]);
+  const visible = filtered.slice(0, compact ? 5 : shown);
+  const dayTotals = useMemo(() => {
+    const m: Record<string, number> = {};
+    filtered.forEach((b) => { m[b.booking_date] = (m[b.booking_date] || 0) + 1; });
+    return m;
+  }, [filtered]);
 
   const availability = (empId: string, b: Booking) => {
     if (leaves.some((t) => t.employee_id === empId && t.start_date <= b.booking_date && t.end_date >= b.booking_date)) return "On holiday";
@@ -269,11 +307,13 @@ const BookingsList = ({ userId }: { userId: string }) => {
       description="Manage incoming requests and confirmed sessions."
       actions={
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" variant="premium" className="gap-1">
-              <Plus size={14} /> Add Booking
-            </Button>
-          </DialogTrigger>
+          {!onAddOpenChange && (
+            <DialogTrigger asChild>
+              <Button size="sm" variant="premium" className="gap-1">
+                <Plus size={14} /> Add Booking
+              </Button>
+            </DialogTrigger>
+          )}
           <DialogContent className="bg-card border-border text-foreground">
             <DialogHeader>
               <DialogTitle>New Booking</DialogTitle>
@@ -321,9 +361,33 @@ const BookingsList = ({ userId }: { userId: string }) => {
         </Dialog>
       }
     >
-      {/* Search bar */}
-      <div className="flex gap-2 mb-4">
-        <div className="relative flex-1">
+      {!compact && (
+        <div role="tablist" aria-label="Booking views" className="flex gap-1.5 overflow-x-auto pb-1 mb-3 -mx-1 px-1">
+          {BOOKING_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 min-h-11 sm:min-h-0 sm:h-9 text-sm font-medium transition-colors ${
+                tab === t.id
+                  ? "bg-primary/10 border-primary/30 text-primary"
+                  : "bg-transparent border-border text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+              }`}
+            >
+              {t.label}
+              <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${
+                t.id === "action" && counts.action > 0 ? "bg-warning/15 text-warning" : "bg-secondary text-muted-foreground"
+              }`}>{counts[t.id]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Search and filters */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        <div className="relative flex-1 min-w-[200px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
@@ -332,9 +396,25 @@ const BookingsList = ({ userId }: { userId: string }) => {
             className="pl-9 bg-secondary border-border h-9 text-sm"
           />
         </div>
-        {employeesList.length > 0 && (
+        {hasStatusFilter && (
+          <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setShown(PAGE_SIZE); }}>
+            <SelectTrigger aria-label="Filter by status" className="w-[150px] h-9 text-sm bg-secondary border-border">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="in_progress">In progress</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+              <SelectItem value="declined">Declined</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+        {hasStaff && (
           <Button type="button" size="sm" variant={onlyUnassigned ? "default" : "outline"} className="h-9" onClick={() => setOnlyUnassigned((v) => !v)}>
-            Unassigned ({bookings.filter((b) => !b.assigned_employee_id && !["cancelled", "declined", "completed"].includes(b.status)).length})
+            Unassigned ({bookings.filter(isUnassigned).length})
           </Button>
         )}
       </div>
@@ -342,22 +422,34 @@ const BookingsList = ({ userId }: { userId: string }) => {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Calendar size={20} />}
-          title={search ? "No bookings match your search" : "No bookings yet"}
-          description={search ? "Try a different code, name, or email." : "Add one manually or share your calendar widget to start receiving bookings."}
+          title={search ? "No bookings match your search" : bookings.length === 0 ? "No bookings yet" : tab === "upcoming" ? "Nothing coming up" : tab === "today" ? "No bookings today" : tab === "action" ? "Nothing needs you right now" : "No bookings here"}
+          description={search ? "Try a different code, name, or email." : bookings.length === 0 ? "Add one manually or share your calendar widget to start receiving bookings." : "Bookings will show here as they come in."}
         />
       ) : (
-        <div className="space-y-1.5">
-          {filtered.map((b) => {
-            const st = statusStyle[b.status] || statusStyle.pending;
-            return (
+        <div className="space-y-5">
+          {groupByDay(visible).map((group) => (
+            <section key={group.date} aria-label={dayHeading(group.date, today)}>
+              <div className="flex items-baseline gap-2 mb-2 px-0.5">
+                <h3 className="text-[13px] font-semibold text-foreground">{dayHeading(group.date, today)}</h3>
+                <span className="text-[12px] text-muted-foreground">
+                  {dayTotals[group.date]} {dayTotals[group.date] === 1 ? "booking" : "bookings"}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {group.items.map((b) => {
+                  const st = statusStyle[b.status] || statusStyle.pending;
+                  return (
             <div
               key={b.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-secondary/30 border border-border/70 hover:border-primary/40 hover:bg-secondary/50 transition-colors cursor-pointer"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-2 p-3.5 rounded-xl bg-secondary/30 border border-border/70 hover:border-primary/40 hover:bg-secondary/50 transition-colors cursor-pointer"
               onClick={() => setDetail(b)}
             >
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="font-semibold text-foreground text-[14px] tracking-tight">{b.client_name}</span>
+                <p className="text-[14px] font-semibold text-foreground tracking-tight mb-1">
+                  <span className="tabular-nums">{b.booking_time.slice(0, 5)}</span> · {b.service} · {b.duration_minutes} min
+                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[13px] text-foreground">{b.client_name}</span>
                   <span className={`status-pill ${st.pill}`}>
                     <span className={`status-dot ${st.dot}`} />
                     {st.label}
@@ -388,24 +480,21 @@ const BookingsList = ({ userId }: { userId: string }) => {
                     </Badge>
                   )}
                 </div>
-                <p className="text-[12px] text-muted-foreground">
-                  {b.service} · {bookingDisplayDate(b.booking_date)} at {b.booking_time.slice(0, 5)} · {b.duration_minutes}min
-                  {b.client_email && <> · {b.client_email}</>}
-                </p>
+                {b.client_email && <p className="text-[12px] text-muted-foreground mt-1 truncate">{b.client_email}</p>}
               </div>
-              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-1 w-full sm:w-auto" onClick={(e) => e.stopPropagation()}>
                 {b.status === "pending" ? (
                   <>
-                    <Button size="sm" disabled={busyBookings.has(b.id)} onClick={() => handleAccept(b)} className="h-8 gap-1 bg-success text-success-foreground hover:bg-success/90">
+                    <Button size="sm" disabled={busyBookings.has(b.id)} onClick={() => handleAccept(b)} className="h-11 sm:h-8 flex-1 sm:flex-none gap-1 bg-success text-success-foreground hover:bg-success/90">
                       <Check size={14} /> Accept
                     </Button>
-                    <Button size="sm" variant="outline" disabled={busyBookings.has(b.id)} onClick={() => handleDecline(b)} className="h-8 gap-1 border-destructive/40 text-destructive hover:bg-destructive/10">
+                    <Button size="sm" variant="outline" disabled={busyBookings.has(b.id)} onClick={() => handleDecline(b)} className="h-11 sm:h-8 flex-1 sm:flex-none gap-1 border-destructive/40 text-destructive hover:bg-destructive/10">
                       <X size={14} /> Decline
                     </Button>
                   </>
                 ) : (
                   <Select value={b.status} onValueChange={(val) => handleStatusChange(b.id, val)}>
-                    <SelectTrigger className="w-[120px] h-8 text-xs bg-secondary border-border">
+                    <SelectTrigger className="flex-1 min-w-[100px] sm:flex-none sm:w-[120px] h-11 sm:h-8 text-xs bg-secondary border-border">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-border">
@@ -419,7 +508,7 @@ const BookingsList = ({ userId }: { userId: string }) => {
                 )}
                 {employeesList.length > 0 && (
                   <Select value={b.assigned_employee_id || "none"} onValueChange={(val) => handleAssign(b.id, val)}>
-                    <SelectTrigger className={`w-[150px] h-8 text-xs bg-secondary border-border ${!b.assigned_employee_id ? "text-warning border-warning/40" : ""}`}>
+                    <SelectTrigger className={`flex-1 min-w-[110px] sm:flex-none sm:w-[150px] h-11 sm:h-8 text-xs bg-secondary border-border ${!b.assigned_employee_id ? "text-warning border-warning/40" : ""}`}>
                       <SelectValue placeholder="Assign staff" />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-border">
@@ -434,20 +523,28 @@ const BookingsList = ({ userId }: { userId: string }) => {
                   </Select>
                 )}
                 {b.payment_status === "refund_failed" && (
-                  <Button size="sm" variant="outline" disabled={retrying === b.id} onClick={() => handleRetryRefund(b)} className="h-8 border-destructive/40 text-destructive hover:bg-destructive/10">
+                  <Button size="sm" variant="outline" disabled={retrying === b.id} onClick={() => handleRetryRefund(b)} className="h-11 sm:h-8 flex-1 sm:flex-none border-destructive/40 text-destructive hover:bg-destructive/10">
                     {retrying === b.id ? "Retrying…" : "Retry refund"}
                   </Button>
                 )}
                 {!hasPaymentRecord(b) && (
-                  <Button variant="ghost" size="icon" aria-label="Delete booking" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(b)}>
+                  <Button variant="ghost" size="icon" aria-label="Delete booking" className="h-11 w-11 sm:h-8 sm:w-8 shrink-0 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(b)}>
                     <Trash2 size={14} />
                   </Button>
                 )}
                 <ChevronRight size={14} className="text-muted-foreground hidden sm:block" />
               </div>
             </div>
-            );
-          })}
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          {!compact && filtered.length > visible.length && (
+            <Button type="button" variant="outline" className="w-full min-h-11 sm:min-h-0" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+              Show more ({filtered.length - visible.length} more)
+            </Button>
+          )}
         </div>
       )}
 

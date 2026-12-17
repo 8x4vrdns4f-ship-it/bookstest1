@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BookingsList from "@/components/dashboard/BookingsList";
 
@@ -35,7 +36,7 @@ function setupBookings() {
     let updating = false;
     const result = { data: table === "bookings" ? [{
       id: "booking-1", client_name: "Test Client", client_email: "client@example.com",
-      service: "Haircut", booking_date: "2026-11-07", booking_time: "12:00:00",
+      service: "Haircut", booking_date: "2099-11-07", booking_time: "12:00:00",
       duration_minutes: 30, status: "pending", confirmation_code: null,
       assigned_employee_id: null, notes: null,
     }] : table === "business_settings" ? {
@@ -58,7 +59,7 @@ describe("dashboard confirmation email check-in data", () => {
   it.each([true, false])("passes the current business switch (%s) and canonical kiosk URL on Accept", async (enabled) => {
     mocks.enabled = enabled;
     setupBookings();
-    render(<BookingsList userId="owner-1" />);
+    render(<MemoryRouter><BookingsList userId="owner-1" /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     await waitFor(() => expect(mocks.sendEmail).toHaveBeenCalledWith(
       "booking-confirmed", "client@example.com", "booking-confirm-booking-1",
@@ -71,7 +72,7 @@ describe("dashboard confirmation email check-in data", () => {
 
   it("generates one code for a double click and requires pending status", async () => {
     setupBookings();
-    render(<BookingsList userId="owner-1" />);
+    render(<MemoryRouter><BookingsList userId="owner-1" /></MemoryRouter>);
     const accept = await screen.findByRole("button", { name: "Accept" });
     fireEvent.click(accept);
     fireEvent.click(accept);
@@ -84,7 +85,7 @@ describe("dashboard confirmation email check-in data", () => {
   it("sends no email or success toast when the pending update affects no row", async () => {
     mocks.updated = false;
     setupBookings();
-    render(<BookingsList userId="owner-1" />);
+    render(<MemoryRouter><BookingsList userId="owner-1" /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Accept" })).not.toBeDisabled());
     expect(mocks.sendEmail).not.toHaveBeenCalled();
