@@ -152,10 +152,10 @@ export default function Dashboard() {
           ) : null}
 
           <div className="grid gap-6 md:gap-8 lg:grid-cols-3 lg:grid-rows-[auto_1fr] items-start">
-            {/* Recent bookings */}
+            {/* Upcoming bookings */}
             <Card className={`surface-card min-w-0 ${isOwner ? "lg:col-span-2" : "lg:col-span-3"}`}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                <CardTitle className="text-base font-semibold">Recent bookings</CardTitle>
+                <CardTitle className="text-base font-semibold">Upcoming bookings</CardTitle>
                 <Button
                   variant="ghost"
                   size="sm"

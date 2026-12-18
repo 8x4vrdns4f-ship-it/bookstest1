@@ -23,7 +23,7 @@ export default function CalendarPage() {
   return (
     <>
       <SEO title="Calendar — BookSuite" description="See your schedule at a glance." path="/dashboard/calendar" noIndex />
-      <PageHeader title="Calendar" description="Weekly view of your bookings and availability." />
+      <PageHeader title="Calendar" description="Your month at a glance. Tap a day to see its schedule or change its hours." />
       <div className="space-y-6">
         {ctx.isOwner && hasBookings === false && (
           <BookingLinkCard
