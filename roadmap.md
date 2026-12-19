@@ -29,3 +29,5 @@
 - [x] Shifts part 2a: unpaid breaks, owner-only hourly pay and wage estimates; 173 tests and mocked desktop/phone checks.
 - [x] Staff page redesign: summary stats, one responsive team view, compact invites and prioritised time off; 173 tests and mocked desktop/phone checks.
 - [x] Dashboard home layout: Needs you section, 4 clickable stats, two-column desktop with side cards and Your team; 173 tests and mocked desktop/phone checks.
+
+- [x] Clients page: responsive list, search/sort, visit history and editable details, confirmed deletion with toasts; tests and mocked desktop/phone checks.
