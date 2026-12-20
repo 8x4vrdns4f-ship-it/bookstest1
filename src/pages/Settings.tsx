@@ -2,7 +2,7 @@ import { NumberField, TimeField } from "@/components/ui/date-time-fields";
 import { cancelPolicyText } from "@/lib/cancelPolicy";
 import { publicOrigin } from "@/lib/publicUrl";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Accordion } from "@/components/ui/accordion";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
   Copy, Check, LogOut, KeyRound, Trash2, XCircle,
   Building2, Clock, CalendarCheck, Bell, Shield, QrCode, Palette, Lock, LayoutGrid, ListChecks, TicketPercent,
@@ -94,9 +94,20 @@ type SettingsForm = {
 
 };
 
+const SETTINGS_SECTIONS = [{"id": "business", "label": "Business"}, {"id": "hours", "label": "Opening hours"}, {"id": "bookings", "label": "Bookings & payments"}, {"id": "services", "label": "Services"}, {"id": "resources", "label": "Resources"}, {"id": "notifications", "label": "Notifications"}, {"id": "team", "label": "Team"}, {"id": "booking-page", "label": "Booking page"}, {"id": "promos", "label": "Promo codes"}, {"id": "checkin", "label": "Check-in"}, {"id": "account", "label": "Account"}];
+
 const Settings = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const { toast: showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedSection = SETTINGS_SECTIONS.some((section) => section.id === searchParams.get("section"))
+    ? searchParams.get("section")! : "business";
+  const [loadedForm, setLoadedForm] = useState<SettingsForm | null>(null);
+  // Observe the existing save's success notification without changing its routine.
+  const toast = (options: Parameters<typeof showToast>[0]) => {
+    if (options.title === "Settings saved") setLoadedForm(structuredClone(form));
+    return showToast(options);
+  };
   const { tier } = useSubscription();
   const canBrand = tier ? TIER_LIMITS[tier].customBranding : false;
   const canReviews = tier ? TIER_LIMITS[tier].reviews : false;
@@ -128,6 +139,18 @@ const Settings = () => {
 
   });
 
+  const dirty = loadedForm !== null && JSON.stringify(form) !== JSON.stringify(loadedForm);
+  const setLoadedSettings = (settings: SettingsForm) => {
+    setForm(settings);
+    setLoadedForm(structuredClone(settings));
+  };
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) { navigate("/auth"); return; }
@@ -141,7 +164,7 @@ const Settings = () => {
       .then(({ data }) => {
         if (data) {
           setCompanyCode(data.company_code || "");
-          setForm({
+          setLoadedSettings({
             business_name: data.business_name || "",
             business_phone: data.business_phone || "",
             business_email: data.business_email || "",
@@ -180,6 +203,7 @@ const Settings = () => {
 
           });
         }
+        if (!data) setLoadedForm(structuredClone(form));
         setLoading(false);
       });
   }, [userId, reloadKey]);
@@ -244,7 +268,7 @@ const Settings = () => {
         path="/settings"
         noIndex
       />
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-6xl mx-auto min-w-0 pb-28">
         <div className="mb-8">
           <h1 className="page-title">Settings</h1>
           <p className="page-subtitle">Manage your business, hours, booking preferences and more.</p>
@@ -254,21 +278,34 @@ const Settings = () => {
 
 
 
-        <Accordion type="multiple" defaultValue={["company", "hours"]} className="space-y-3">
-          {/* Company Info */}
-          <SectionCard>
-            <AccordionItem value="company" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+        <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] gap-6 items-start">
+          <nav aria-label="Settings sections" className="sticky top-14 lg:top-20 z-10 -mx-1 mb-5 lg:mb-0 bg-background/95 backdrop-blur py-2 overflow-x-auto lg:overflow-visible">
+            <div className="flex lg:flex-col gap-1.5 w-max lg:w-full px-1">
+              {SETTINGS_SECTIONS.map((section) => (
+                <Button key={section.id} variant={selectedSection === section.id ? "secondary" : "ghost"}
+                  aria-current={selectedSection === section.id ? "page" : undefined}
+                  className={`min-h-11 justify-start rounded-full lg:rounded-lg whitespace-nowrap ${selectedSection === section.id ? "text-primary font-semibold" : "text-muted-foreground"}`}
+                  onClick={() => setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("section", section.id); return next; }, { replace: true })}>
+                  {section.label}
+                </Button>
+              ))}
+            </div>
+          </nav>
+          <div className="min-w-0 space-y-4 [&_input:not([type=checkbox])]:min-h-11 [&_textarea]:min-h-11 [&_button:not([role=switch]):not([role=checkbox]):not([role=radio])]:min-h-11 sm:[&_input]:min-h-0 sm:[&_button]:min-h-0">
+            <section hidden={selectedSection !== "business"} aria-label="Business" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <Building2 size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Company Info</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Business</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent className="space-y-5 pb-5">
+              </h2>
+            <div className="space-y-5 pb-5">
               <div className="space-y-2">
-                <Label className="text-foreground">Company Code</Label>
+                <Label className="text-foreground">Company code</Label>
                 <p className="text-xs text-muted-foreground">Share this code with staff so they can join your company.</p>
                 <button
                   onClick={copyCode}
@@ -278,19 +315,19 @@ const Settings = () => {
                   {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} className="text-muted-foreground" />}
                 </button>
               </div>
-              <Field label="Business Name" hint="Displayed on your booking page.">
+              <Field label="Business name" hint="Displayed on your booking page.">
                 <Input value={form.business_name} onChange={(e) => setForm({ ...form, business_name: e.target.value })} className="bg-secondary border-border" />
               </Field>
-              <Field label="Business Phone" hint="Contact number for clients.">
+              <Field label="Business phone" hint="Contact number for clients.">
                 <Input value={form.business_phone} onChange={(e) => setForm({ ...form, business_phone: e.target.value })} className="bg-secondary border-border" />
               </Field>
-              <Field label="Business Email" hint="Public email clients can reach you at.">
+              <Field label="Business email" hint="Public email clients can reach you at.">
                 <Input type="email" value={form.business_email} onChange={(e) => setForm({ ...form, business_email: e.target.value })} className="bg-secondary border-border" />
               </Field>
-              <Field label="Business Address" hint="Your location shown to clients.">
+              <Field label="Business address" hint="Your location shown to clients.">
                 <Textarea value={form.business_address} onChange={(e) => setForm({ ...form, business_address: e.target.value })} className="bg-secondary border-border" rows={2} />
               </Field>
-              <Field label="Business Category" hint="What type of business you run.">
+              <Field label="Business category" hint="What type of business you run.">
                 <Select value={form.business_category || ""} onValueChange={(v) => setForm({ ...form, business_category: v })}>
                   <SelectTrigger className="bg-secondary border-border"><SelectValue placeholder="Select…" /></SelectTrigger>
                   <SelectContent>
@@ -298,7 +335,7 @@ const Settings = () => {
                   </SelectContent>
                 </Select>
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Currency" hint="Currency on invoices.">
                   <Select value={form.currency} onValueChange={(v) => setForm({ ...form, currency: v })}>
                     <SelectTrigger className="bg-secondary border-border"><SelectValue /></SelectTrigger>
@@ -312,61 +349,60 @@ const Settings = () => {
                   </Select>
                 </Field>
               </div>
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
-
-          {/* Emails to your customers */}
-          {userId && <EmailSenderCard userId={userId} />}
-
-          {/* Working Hours */}
-          <SectionCard>
-            <AccordionItem value="hours" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+            </section>
+            <section hidden={selectedSection !== "hours"} aria-label="Opening hours" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <Clock size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Working Hours</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Opening hours</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent className="pb-5">
+              </h2>
+            <div className="pb-5">
               <p className="text-xs text-muted-foreground mb-4">Clients can only book during open hours. Uncheck a day to mark it as closed.</p>
               <div className="space-y-2">
                 {DAYS.map(({ key, label }) => {
                   const d = form.working_hours[key];
                   return (
-                    <div key={key} className="flex items-center gap-3 p-2 rounded-md bg-secondary/40">
+                    <div key={key} className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-3 rounded-md bg-secondary/40">
                       <Checkbox
                         checked={!d.closed}
                         onCheckedChange={(v) => updateDay(key, { closed: !v })}
                         id={`day-${key}`}
                       />
-                      <Label htmlFor={`day-${key}`} className="w-12 text-foreground">{label}</Label>
-                      <TimeField disabled={d.closed} value={d.open} onChange={(e) => updateDay(key, { open: e.target.value })} className="bg-background border-border max-w-[130px]" />
+                      <Label htmlFor={`day-${key}`} className="flex-1 sm:flex-none sm:w-12 text-foreground">{label}</Label>
+                      <div className="flex items-center gap-2 w-full sm:w-auto order-last sm:order-none min-w-0">
+                      <TimeField disabled={d.closed} value={d.open} onChange={(e) => updateDay(key, { open: e.target.value })} className="bg-background border-border w-full min-w-0 sm:max-w-[130px]" />
                       <span className="text-muted-foreground">–</span>
-                      <TimeField disabled={d.closed} value={d.close} onChange={(e) => updateDay(key, { close: e.target.value })} className="bg-background border-border max-w-[130px]" />
+                      <TimeField disabled={d.closed} value={d.close} onChange={(e) => updateDay(key, { close: e.target.value })} className="bg-background border-border w-full min-w-0 sm:max-w-[130px]" />
+                      </div>
                       {d.closed && <span className="text-xs text-muted-foreground ml-auto">Closed</span>}
                     </div>
                   );
                 })}
               </div>
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
-
-          {/* Booking Preferences */}
-          <SectionCard>
-            <AccordionItem value="booking" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+            </section>
+            <section hidden={selectedSection !== "bookings"} aria-label="Bookings &amp; payments" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <CalendarCheck size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Booking Preferences</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Bookings &amp; payments</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent className="space-y-4 pb-5">
+              </h2>
+            <div className="space-y-4 pb-5">
               <div className="rounded-2xl border border-border bg-secondary/40 p-4 space-y-3">
                 <div>
                   <p className="text-sm font-medium text-foreground">Booking length</p>
@@ -440,37 +476,37 @@ const Settings = () => {
                   </button>
                 ))}
               </div>
-              <ToggleRow label="Auto-confirm Bookings" hint="Skip manual approval." checked={form.auto_confirm} onChange={(v) => setForm({ ...form, auto_confirm: v })} />
-              <ToggleRow label="Allow Same-day Booking" hint="Let clients book today." checked={form.allow_same_day} onChange={(v) => setForm({ ...form, allow_same_day: v })} />
-              <Field label="Booking Buffer (minutes)" hint="Gap between back-to-back appointments.">
+              <ToggleRow label="Auto-confirm bookings" hint="Skip manual approval." checked={form.auto_confirm} onChange={(v) => setForm({ ...form, auto_confirm: v })} />
+              <ToggleRow label="Allow same-day booking" hint="Let clients book today." checked={form.allow_same_day} onChange={(v) => setForm({ ...form, allow_same_day: v })} />
+              <Field label="Booking buffer (minutes)" hint="Gap between back-to-back appointments.">
                 <NumberField min={0} max={120} value={form.buffer_minutes} onChange={(e) => setForm({ ...form, buffer_minutes: Number(e.target.value) })} className="bg-secondary border-border" />
               </Field>
-              <Field label="Max Advance Booking (days)" hint="How far in advance clients can book.">
+              <Field label="Max advance booking (days)" hint="How far in advance clients can book.">
                 <NumberField min={1} max={365} value={form.max_advance_days} onChange={(e) => setForm({ ...form, max_advance_days: Number(e.target.value) })} className="bg-secondary border-border" />
               </Field>
-              <Field label="Cancellation Policy (hours)" hint="Minimum notice required to cancel.">
+              <Field label="Cancellation policy (hours)" hint="Minimum notice required to cancel.">
                 <NumberField min={0} max={168} value={form.cancellation_hours} onChange={(e) => setForm({ ...form, cancellation_hours: Number(e.target.value) })} className="bg-secondary border-border" />
                 <p className="mt-2 text-xs text-muted-foreground"><span className="font-medium text-foreground">Clients will see:</span> “{cancelPolicyText({ hours: form.cancellation_hours, deposit: form.deposit_amount, currency: form.currency, paidInFull: form.payment_mode === "full" })}”</p>
               </Field>
               <Field label="Pending request expiry (hours)" hint="How long a booking request stays open before it's auto-declined and the card released.">
                 <NumberField min={1} max={168} value={form.pending_request_ttl_hours} onChange={(e) => setForm({ ...form, pending_request_ttl_hours: Number(e.target.value) })} className="bg-secondary border-border" />
               </Field>
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
-
-          {/* Services */}
-          <SectionCard>
-            <AccordionItem value="services" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+            </section>
+            <section hidden={selectedSection !== "services"} aria-label="Services" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <ListChecks size={20} />
                   </span>
                   <span className="text-base font-semibold text-foreground leading-tight">Services</span>
                 </span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-4 pb-5">
+              </h2>
+              <div className="space-y-4 pb-5">
                 <p className="text-xs text-muted-foreground">
                   Turn this on to show a menu of services in your booking widget. Each service sets its own length, so clients never have to guess a duration.
                 </p>
@@ -486,22 +522,22 @@ const Settings = () => {
                     <div className="mt-3"><ServicesManager key={reloadKey} userId={userId} currency={form.currency} /></div>
                   </div>
                 )}
-              </AccordionContent>
-            </AccordionItem>
+              </div>
+            </div>
           </SectionCard>
-
-          {/* Bookable Resources */}
-          <SectionCard>
-            <AccordionItem value="resources" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+            </section>
+            <section hidden={selectedSection !== "resources"} aria-label="Resources" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <LayoutGrid size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Bookable Resources</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Resources</span>
                 </span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-4 pb-5">
+              </h2>
+              <div className="space-y-4 pb-5">
                 <p className="text-xs text-muted-foreground">
                   Turn this on if clients should pick a specific table, room, chair, court, etc. when booking.
                 </p>
@@ -558,30 +594,29 @@ const Settings = () => {
                     </div>
                   </>
                 )}
-              </AccordionContent>
-            </AccordionItem>
+              </div>
+            </div>
           </SectionCard>
-
-
-          {/* Notifications */}
-          <SectionCard>
-            <AccordionItem value="notif" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+            </section>
+            <section hidden={selectedSection !== "notifications"} aria-label="Notifications" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <Bell size={20} />
                   </span>
                   <span className="text-base font-semibold text-foreground leading-tight">Notifications</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent className="space-y-3 pb-5">
-              <ToggleRow label="New Booking Email" hint="Get an email on every new booking." checked={form.notify_new_booking} onChange={(v) => setForm({ ...form, notify_new_booking: v })} />
-              <ToggleRow label="Daily Summary Email" hint="Recap of tomorrow's appointments." checked={form.notify_daily_summary} onChange={(v) => setForm({ ...form, notify_daily_summary: v })} />
-              <ToggleRow label="Client Booking Confirmation" hint="Email clients when their booking is confirmed." checked={form.notify_client_confirmation} onChange={(v) => setForm({ ...form, notify_client_confirmation: v })} />
-              <ToggleRow label="Client Reminder" hint="Send clients a reminder email the day before their appointment." checked={form.notify_client_reminder} onChange={(v) => setForm({ ...form, notify_client_reminder: v })} />
-              <ToggleRow label="Client Review Request" hint="Ask clients for a review after their appointment." checked={form.notify_client_review_request} onChange={(v) => setForm({ ...form, notify_client_review_request: v })} lockedTier={lockLabel(canReviews, "Gold")} />
+              </h2>
+            <div className="space-y-3 pb-5">
+              <ToggleRow label="New booking email" hint="Get an email on every new booking." checked={form.notify_new_booking} onChange={(v) => setForm({ ...form, notify_new_booking: v })} />
+              <ToggleRow label="Daily summary email" hint="Recap of tomorrow's appointments." checked={form.notify_daily_summary} onChange={(v) => setForm({ ...form, notify_daily_summary: v })} />
+              <ToggleRow label="Client booking confirmation" hint="Email clients when their booking is confirmed." checked={form.notify_client_confirmation} onChange={(v) => setForm({ ...form, notify_client_confirmation: v })} />
+              <ToggleRow label="Client reminder" hint="Send clients a reminder email the day before their appointment." checked={form.notify_client_reminder} onChange={(v) => setForm({ ...form, notify_client_reminder: v })} />
+              <ToggleRow label="Client review request" hint="Ask clients for a review after their appointment." checked={form.notify_client_review_request} onChange={(v) => setForm({ ...form, notify_client_review_request: v })} lockedTier={lockLabel(canReviews, "Gold")} />
               <ToggleRow label="Waitlist" hint="Let clients join a waitlist for fully-booked dates, and auto-email them when a slot opens." checked={form.waitlist_enabled} onChange={(v) => setForm({ ...form, waitlist_enabled: v })} lockedTier={lockLabel(canWaitlist, "Gold")} />
-              <ToggleRow label="Rebooking Reminders" hint="Automatically email clients who haven't booked in a while." checked={form.rebooking_reminder_enabled} onChange={(v) => setForm({ ...form, rebooking_reminder_enabled: v })} />
+              <ToggleRow label="Rebooking reminders" hint="Automatically email clients who haven't booked in a while." checked={form.rebooking_reminder_enabled} onChange={(v) => setForm({ ...form, rebooking_reminder_enabled: v })} />
               {form.rebooking_reminder_enabled && (
                 <div className="flex items-center justify-between gap-3 pl-1 pr-1">
                   <label htmlFor="rebooking-days" className="text-sm text-muted-foreground">
@@ -598,74 +633,111 @@ const Settings = () => {
                   />
                 </div>
               )}
-            </AccordionContent>
+            </div>
 
-          </AccordionItem>
+          </div>
           </SectionCard>
-
-          {/* Roles & Permissions */}
-          <SectionCard>
-            <AccordionItem value="roles" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+            </section>
+            <section hidden={selectedSection !== "team"} aria-label="Team" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <Shield size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Roles &amp; Permissions</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Roles &amp; permissions</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent className="pb-5">
+              </h2>
+            <div className="pb-5">
               {userId && <RolesManager userId={userId} />}
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
-
-          {/* Automatic staff assigning */}
-          <SectionCard>
-            <AccordionItem value="autoassign" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <CalendarCheck size={20} />
                   </span>
                   <span className="text-base font-semibold text-foreground leading-tight">Automatic staff assigning</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent>
+              </h2>
+            <div>
               {userId && <AutoAssignCard userId={userId} resourceLabel={form.resource_label || "Chair"} />}
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
-
-          {/* Holiday Allowance */}
-          <SectionCard>
-            <AccordionItem value="holiday" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <CalendarCheck size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Holiday Allowance</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Holiday allowance</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent>
+              </h2>
+            <div>
               {userId && <HolidayAllowanceCard userId={userId} />}
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
+            </section>
+            <section hidden={selectedSection !== "booking-page"} aria-label="Booking page" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
+                <span className="flex items-center gap-3 min-w-0">
+                  <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
+                    <Palette size={20} />
+                  </span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Booking page</span>
+                </span>
+              </h2>
+            <div className="space-y-4 pb-5">
+              {!canBrand && (
+                <div className="flex items-center justify-between gap-3 bg-secondary/60 border border-border rounded-lg px-4 py-3">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Lock size={14} className="text-primary" />
+                    Custom branding is a Gold &amp; Platinum feature.
+                  </div>
+                  <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Link to="/pricing">Upgrade</Link>
+                  </Button>
+                </div>
+              )}
+              <Field label="Welcome message" hint="Shown at the top of your public booking page.">
+                <Textarea
+                  value={form.welcome_message}
+                  onChange={(e) => setForm({ ...form, welcome_message: e.target.value })}
+                  className="bg-secondary border-border"
+                  rows={2}
+                  disabled={!canBrand}
+                />
+              </Field>
+            </div>
 
-          {/* Promo Codes */}
-          <SectionCard>
-            <AccordionItem value="promos" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+          </div>
+          </SectionCard>
+              <Accordion type="multiple" className="space-y-4">
+                {userId && <WidgetDesignCard userId={userId} canBrand={canBrand} />}
+                {userId && <EmailSenderCard userId={userId} />}
+              </Accordion>
+            </section>
+            <section hidden={selectedSection !== "promos"} aria-label="Promo codes" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <TicketPercent size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Promo Codes</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Promo codes</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent>
+              </h2>
+            <div>
               {canPromo ? (
                 userId && <PromoCodesManager userId={userId} maxCodes={tier ? TIER_LIMITS[tier].promoCodesMax : 0} />
               ) : (
@@ -674,22 +746,22 @@ const Settings = () => {
                   <Link to="/pricing" className="text-primary underline underline-offset-2">Upgrade</Link>
                 </p>
               )}
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
-
-          {/* Check-In */}
-          <SectionCard>
-            <AccordionItem value="checkin" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
+            </section>
+            <section hidden={selectedSection !== "checkin"} aria-label="Check-in" className="space-y-4">
+<SectionCard>
+            <div>
+              <h2 className="mb-5 pt-2">
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
                     <QrCode size={20} />
                   </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Check-In</span>
+                  <span className="text-base font-semibold text-foreground leading-tight">Check-in</span>
                 </span>
-              </AccordionTrigger>
-            <AccordionContent className="space-y-3 pb-5">
+              </h2>
+            <div className="space-y-3 pb-5">
               <ToggleRow
                 label="Self check-in kiosk"
                 hint={`Customers scan the QR code on their booking at a kiosk. Kiosk URL: ${publicOrigin()}/kiosk/${companyCode}`}
@@ -702,68 +774,44 @@ const Settings = () => {
                 checked={form.reception_checkin_enabled}
                 onChange={(v) => setForm({ ...form, reception_checkin_enabled: v })}
               />
-            </AccordionContent>
-          </AccordionItem>
+            </div>
+          </div>
           </SectionCard>
+            </section>
 
-          {/* Booking Page */}
-          <SectionCard>
-            <AccordionItem value="page" className="border-0">
-              <AccordionTrigger className="hover:no-underline py-2">
-                <span className="flex items-center gap-3 min-w-0">
-                  <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary">
-                    <Palette size={20} />
-                  </span>
-                  <span className="text-base font-semibold text-foreground leading-tight">Booking Page</span>
-                </span>
-              </AccordionTrigger>
-            <AccordionContent className="space-y-4 pb-5">
-              {!canBrand && (
-                <div className="flex items-center justify-between gap-3 bg-secondary/60 border border-border rounded-lg px-4 py-3">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Lock size={14} className="text-primary" />
-                    Custom branding is a Gold &amp; Platinum feature.
-                  </div>
-                  <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
-                    <Link to="/pricing">Upgrade</Link>
-                  </Button>
+
+            <section hidden={selectedSection !== "account"} aria-label="Account" className="space-y-4">
+              <SectionCard title="Account">
+                <div className="space-y-3">
+                  <DangerRow icon={<KeyRound size={16} />} title="Reset password" hint="Send a password reset email." action={<Button variant="outline" onClick={handleResetPassword}>Reset password</Button>} />
+                  <DangerRow icon={<LogOut size={16} />} title="Log out" hint="Sign out on this device." action={<Button variant="outline" onClick={handleLogout}>Log out</Button>} />
                 </div>
-              )}
-              <Field label="Welcome Message" hint="Shown at the top of your public booking page.">
-                <Textarea
-                  value={form.welcome_message}
-                  onChange={(e) => setForm({ ...form, welcome_message: e.target.value })}
-                  className="bg-secondary border-border"
-                  rows={2}
-                  disabled={!canBrand}
-                />
-              </Field>
-            </AccordionContent>
-
-          </AccordionItem>
-          </SectionCard>
-
-          {/* Widget design */}
-          {userId && <WidgetDesignCard userId={userId} canBrand={canBrand} />}
-        </Accordion>
-
-        <Button onClick={handleSave} disabled={saving} className="w-full mt-6 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">
-          {saving ? "Saving…" : "Save All Changes"}
-        </Button>
-
+              </SectionCard>
         {/* Danger Zone */}
-        <Card className="mt-8 bg-card border-destructive/40">
+        <Card className="bg-destructive/5 border-destructive/40">
           <CardHeader>
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle className="text-destructive">Danger zone</CardTitle>
             <CardDescription>Account-level actions.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <DangerRow icon={<KeyRound size={16} />} title="Reset Password" hint="Send a password reset email." action={<Button variant="outline" onClick={handleResetPassword}>Reset Password</Button>} />
-            <DangerRow icon={<XCircle size={16} />} title="Cancel Subscription" hint="Instantly ends your plan and removes access. You won't be eligible for the free trial again." action={<CancelSubscriptionDialog />} />
-            <DangerRow icon={<LogOut size={16} />} title="Log Out" hint="Sign out on this device." action={<Button variant="outline" onClick={handleLogout}>Log Out</Button>} />
-            <DangerRow icon={<Trash2 size={16} />} title="Delete Account" hint="Permanently delete your account and all business data. This cannot be undone." action={<DeleteAccountDialog />} />
+            <DangerRow icon={<XCircle size={16} />} title="Cancel subscription" hint="Instantly ends your plan and removes access. You won't be eligible for the free trial again." action={<CancelSubscriptionDialog />} />
+            <DangerRow icon={<Trash2 size={16} />} title="Delete account" hint="Permanently delete your account and all business data. This cannot be undone." action={<DeleteAccountDialog />} />
           </CardContent>
         </Card>
+            </section>
+          </div>
+        </div>
+        {dirty && (
+          <div className="fixed bottom-0 inset-x-0 z-50 border-t border-border bg-card/95 backdrop-blur shadow-lg px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+            <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3" role="status">
+              <p className="text-sm font-medium">You have unsaved changes</p>
+              <div className="flex gap-2 ml-auto">
+                <Button variant="outline" disabled={saving} className="min-h-11" onClick={() => loadedForm && setForm(structuredClone(loadedForm))}>Discard</Button>
+                <Button onClick={handleSave} disabled={saving} className="min-h-11">{saving ? "Saving…" : "Save changes"}</Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
@@ -797,7 +845,7 @@ const ToggleRow = ({ label, hint, checked, onChange, lockedTier }: { label: stri
 
 
 const DangerRow = ({ icon, title, hint, action }: { icon: React.ReactNode; title: string; hint: string; action: React.ReactNode }) => (
-  <div className="flex items-center justify-between gap-4 p-3 rounded-md bg-secondary/40">
+  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3 rounded-md bg-secondary/40">
     <div className="flex items-start gap-3">
       <span className="text-muted-foreground mt-0.5">{icon}</span>
       <div>
