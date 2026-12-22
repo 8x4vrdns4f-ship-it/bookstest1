@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Star, MessageSquare, Calendar, TrendingUp, Reply, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
@@ -15,6 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type ReviewRow = {
   id: string;
@@ -35,6 +41,7 @@ type ReviewRow = {
 type EmployeeRow = { id: string; name: string | null };
 
 const PAGE_SIZE = 20;
+type ReviewFilter = "all" | "needs-reply" | "low";
 
 function firstName(n: string | null | undefined) {
   if (!n) return "Client";
@@ -63,6 +70,9 @@ export default function ReviewsPage() {
   const canReviews = tier ? TIER_LIMITS[tier].reviews : false;
 
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterParam = searchParams.get("filter");
+  const filter: ReviewFilter = filterParam === "needs-reply" || filterParam === "low" ? filterParam : "all";
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,6 +139,34 @@ export default function ReviewsPage() {
       .map((e) => ({ name: e.name, avg: e.sum / e.count, count: e.count }))
       .sort((a, b) => b.avg - a.avg || b.count - a.count);
   }, [reviews, employees]);
+
+  const filteredReviews = useMemo(() => reviews.filter((r) => {
+    if (filter === "needs-reply") return !r.owner_reply;
+    if (filter === "low") return r.rating >= 1 && r.rating <= 3;
+    return true;
+  }), [reviews, filter]);
+
+  const reviewFilters: { id: ReviewFilter; label: string; count: number }[] = [
+    { id: "all", label: "All", count: reviews.length },
+    { id: "needs-reply", label: "Needs a reply", count: reviews.filter((r) => !r.owner_reply).length },
+    { id: "low", label: "Low ratings (1–3★)", count: reviews.filter((r) => r.rating >= 1 && r.rating <= 3).length },
+  ];
+
+  const changeFilter = (next: ReviewFilter) => {
+    setVisible(PAGE_SIZE);
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      if (next === "all") params.delete("filter");
+      else params.set("filter", next);
+      return params;
+    }, { replace: true });
+  };
+
+  const emptyFilterText = filter === "needs-reply"
+    ? "Nothing here — you've replied to every review"
+    : filter === "low"
+      ? "Nothing here — no low ratings to show"
+      : "No reviews to show";
 
   const startEdit = (r: ReviewRow) => {
     setEditingId(r.id);
@@ -238,7 +276,8 @@ export default function ReviewsPage() {
             />
           </div>
 
-          <SectionCard title="Rating distribution">
+          <div className={cn("grid gap-6", staffBreakdown.length > 0 && "lg:grid-cols-2")}>
+            <SectionCard title="Rating distribution">
             <div className="space-y-2">
               {stats.distribution.map(({ star, count }) => {
                 const pct = stats.total ? (count / stats.total) * 100 : 0;
@@ -279,10 +318,28 @@ export default function ReviewsPage() {
               </div>
             </SectionCard>
           )}
+          </div>
 
-          <SectionCard title="Recent reviews">
+          <SectionCard title="Reviews">
+            <div className="mb-4 flex flex-wrap gap-2">
+              {reviewFilters.map((f) => (
+                <Button
+                  key={f.id}
+                  type="button"
+                  variant={filter === f.id ? "default" : "outline"}
+                  size="sm"
+                  className="rounded-full"
+                  aria-pressed={filter === f.id}
+                  onClick={() => changeFilter(f.id)}
+                >
+                  {f.label}<span className="ml-1.5 text-xs">{f.count}</span>
+                </Button>
+              ))}
+            </div>
             <div className="space-y-3">
-              {reviews.slice(0, visible).map((r) => (
+              {filteredReviews.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">{emptyFilterText}</p>
+              ) : filteredReviews.slice(0, visible).map((r) => (
                 <div key={r.id} className="rounded-xl border border-border/70 bg-muted/10 p-4 space-y-2 hover:border-border transition-colors">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-2">
@@ -333,9 +390,28 @@ export default function ReviewsPage() {
                         <Button variant="ghost" size="sm" onClick={() => startEdit(r)}>
                           <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => deleteReply(r.id)}>
-                          <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete your reply?</AlertDialogTitle>
+                              <AlertDialogDescription>Clients will no longer see it.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={() => deleteReply(r.id)}
+                              >
+                                Delete reply
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
                   ) : (
@@ -347,7 +423,7 @@ export default function ReviewsPage() {
                   )}
                 </div>
               ))}
-              {reviews.length > visible && (
+              {filteredReviews.length > visible && (
                 <div className="pt-2 text-center">
                   <Button variant="outline" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
                     Load more

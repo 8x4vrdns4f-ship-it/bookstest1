@@ -19,6 +19,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type Campaign = {
   id: string;
@@ -150,27 +155,35 @@ export default function CampaignsPage() {
           <Skeleton className="h-20 w-full" />
         </div>
       ) : campaigns.length === 0 ? (
-        <EmptyState
-          icon={<Megaphone size={24} />}
-          title="No campaigns yet"
-          description="Send your first campaign to bring clients back — a seasonal offer or a simple 'we miss you' works well."
-          action={<Button onClick={() => setOpen(true)}><Plus size={16} className="mr-1.5" /> New campaign</Button>}
-        />
+        <SectionCard>
+          <EmptyState
+            icon={<Megaphone size={24} />}
+            title="No campaigns yet"
+            description="Send your first campaign to bring clients back — a seasonal offer or a simple 'we miss you' works well."
+            action={<Button onClick={() => setOpen(true)}><Plus size={16} className="mr-1.5" /> New campaign</Button>}
+          />
+        </SectionCard>
       ) : (
         <SectionCard title="History" icon={<Megaphone size={18} />}>
           <div className="space-y-2">
             {campaigns.map((c) => (
               <div key={c.id} className="rounded-lg border border-border px-4 py-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium text-foreground truncate">{c.subject}</span>
-                  {statusBadge(c)}
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 flex-1 break-words font-medium text-foreground">{c.subject}</span>
+                  <div className="shrink-0">{statusBadge(c)}</div>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{c.body}</p>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1.5">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-1.5">
                   <span className="inline-flex items-center gap-1">
-                    <Users size={12} /> {c.sent_count}{c.audience_count ? ` of ${c.audience_count}` : ""} clients
+                    <Users size={12} /> Sent to {c.sent_count}{c.audience_count !== null ? ` of ${c.audience_count}` : ""} clients
                   </span>
-                  {c.sent_at && <span>{new Date(c.sent_at).toLocaleString()}</span>}
+                  {c.sent_at && (
+                    <span>
+                      {new Date(c.sent_at).toLocaleString("en-GB", {
+                        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+                      })}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
@@ -179,7 +192,7 @@ export default function CampaignsPage() {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>New campaign</DialogTitle>
             <DialogDescription>
@@ -194,6 +207,7 @@ export default function CampaignsPage() {
                 id="camp-subject" value={subject} onChange={(e) => setSubject(e.target.value)}
                 placeholder="Summer offer: 20% off this week" maxLength={140} className="mt-1.5"
               />
+              <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">{subject.length}/140</p>
             </div>
             <div>
               <Label htmlFor="camp-body">Message</Label>
@@ -202,14 +216,38 @@ export default function CampaignsPage() {
                 placeholder={"Hi {name},\n\nBook any appointment this week and save 20%.\n\nSee you soon!"}
                 rows={7} maxLength={5000} className="mt-1.5"
               />
+              <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">{body.length}/5000</p>
+            </div>
+            <div className="rounded-lg border border-border bg-muted/40 p-3">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Preview</p>
+              <p className="break-words text-sm font-semibold">{subject.trim() || "Your subject"}</p>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                {body ? body.replace(/\{name\}/g, "Sam") : "Your message will appear here."}
+              </p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={sending}>Cancel</Button>
-            <Button onClick={createAndSend} disabled={sending}>
-              <Send size={14} className="mr-1.5" />
-              {sending ? "Sending…" : "Send campaign"}
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button disabled={sending}>
+                  <Send size={14} className="mr-1.5" />
+                  {sending ? "Sending…" : "Send campaign"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Send this email now?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    It goes straight to every client on your list (except anyone who unsubscribed). This can't be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={createAndSend}>Yes, send it</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </DialogFooter>
         </DialogContent>
       </Dialog>
