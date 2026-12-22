@@ -55,7 +55,7 @@ export default function Dashboard() {
       supabase.from("clients").select("id", { count: "exact", head: true }),
       supabase.from("bookings").select("id", { count: "exact", head: true }).gte("booking_date", today).in("status", ["pending", "confirmed"]),
       supabase.from("bookings").select("id", { count: "exact", head: true }),
-      supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      supabase.from("pending_bookings").select("id", { count: "exact", head: true }).eq("user_id", businessUserId).in("status", ["awaiting_owner", "charging", "charge_failed"]),
     ]).then(([t, c, u, all, pend]) => {
       setStats({
         todayBookings: t.count || 0,
@@ -78,7 +78,7 @@ export default function Dashboard() {
     { label: "Bookings today", value: String(stats.todayBookings), icon: CalendarDays, hint: "Confirmed & pending", to: "/dashboard/bookings" },
     { label: "Upcoming", value: String(stats.upcoming), icon: Clock, hint: "From today onwards", to: "/dashboard/bookings" },
     { label: "Total clients", value: String(stats.totalClients), icon: Users, hint: "Lifetime", to: "/dashboard/clients" },
-    { label: "Requests waiting", value: String(stats.pending), icon: Inbox, hint: "Pending bookings", to: "/dashboard/bookings" },
+    { label: "Requests waiting", value: String(stats.pending), icon: Inbox, hint: "Booking requests", to: "/dashboard/bookings" },
   ];
 
   return (
