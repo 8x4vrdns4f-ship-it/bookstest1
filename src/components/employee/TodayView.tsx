@@ -2,10 +2,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import EmptyState from "@/components/app/EmptyState";
 import { CalendarDays, Clock, Users, ChevronRight, CheckCircle2 } from "lucide-react";
-import { EmployeeBooking, EmployeeShift, formatTime, minutesSinceMidnight } from "./types";
+import { EmployeeBooking, EmployeeShift, formatTime, minutesSinceMidnight, todayISO } from "./types";
 
 type Props = {
   bookings: EmployeeBooking[];
+  shifts: EmployeeShift[];
   shift: EmployeeShift | null;
   onSelect: (b: EmployeeBooking) => void;
 };
@@ -17,7 +18,7 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-export default function TodayView({ bookings, shift, onSelect }: Props) {
+export default function TodayView({ bookings, shifts, shift, onSelect }: Props) {
   const now = new Date();
   const nowMins = now.getHours() * 60 + now.getMinutes();
 
@@ -25,7 +26,10 @@ export default function TodayView({ bookings, shift, onSelect }: Props) {
     (b) => minutesSinceMidnight(b.booking_time) >= nowMins && !["completed", "cancelled", "no_show"].includes(b.status),
   );
   const next = upcoming[0];
-  const minsToNext = next ? minutesSinceMidnight(next.booking_time) - nowMins : null;
+  const nextShift = shifts.find((s) => s.shift_date > todayISO());
+  const nextShiftDate = nextShift
+    ? new Date(`${nextShift.shift_date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+    : "";
   const completed = bookings.filter((b) => b.status === "completed").length;
   const shiftHours = shift
     ? Math.max(0, (minutesSinceMidnight(shift.end_time) - minutesSinceMidnight(shift.start_time)) / 60)
@@ -33,29 +37,42 @@ export default function TodayView({ bookings, shift, onSelect }: Props) {
 
   return (
     <div className="space-y-4">
+      {next ? (
+        <button type="button" onClick={() => onSelect(next)} className="block w-full text-left">
+          <Card className="bg-card border-border transition-colors hover:border-primary/50">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Next up</p>
+                <p className="text-foreground font-semibold mt-1">
+                  {formatTime(next.booking_time)} · {next.client_name.trim().split(/\s+/)[0]}
+                </p>
+                <p className="text-sm text-muted-foreground truncate mt-0.5">{next.service}</p>
+              </div>
+              <ChevronRight size={20} className="text-muted-foreground shrink-0" />
+            </CardContent>
+          </Card>
+        </button>
+      ) : (
+        <Card className="bg-card border-border">
+          <CardContent className="p-4">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Next up</p>
+            <p className="text-foreground font-semibold mt-1">Nothing else today</p>
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="bg-card border-border">
-        <CardContent className="p-4">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-            {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-          </p>
-          <p className="text-foreground font-semibold mt-1">
-            {shift ? `On shift ${formatTime(shift.start_time)} – ${formatTime(shift.end_time)}` : "No shift scheduled today"}
-          </p>
-          <p className="text-sm text-primary mt-1">
-            {next
-              ? minsToNext! <= 0
-                ? `${next.client_name} is due now`
-                : `Next: ${next.client_name} in ${minsToNext! >= 60 ? `${Math.floor(minsToNext! / 60)}h ${minsToNext! % 60}m` : `${minsToNext} min`}`
-              : "Nothing else booked today"}
+        <CardContent className="p-3 flex items-center gap-2.5">
+          <CalendarDays size={17} className="text-primary shrink-0" />
+          <p className="text-sm text-foreground">
+            {shift
+              ? `Your shift today ${formatTime(shift.start_time)}–${formatTime(shift.end_time)}`
+              : nextShift
+                ? `No shift today — next: ${nextShiftDate}, ${formatTime(nextShift.start_time)}–${formatTime(nextShift.end_time)}`
+                : "No shift today"}
           </p>
         </CardContent>
       </Card>
-
-      <div className="grid grid-cols-3 gap-2">
-        <Stat label="Appointments" value={String(bookings.length)} />
-        <Stat label="Hours on shift" value={shiftHours ? shiftHours.toFixed(1) : "—"} />
-        <Stat label="Completed" value={String(completed)} />
-      </div>
 
       {bookings.length === 0 ? (
         <EmptyState
@@ -119,6 +136,12 @@ export default function TodayView({ bookings, shift, onSelect }: Props) {
           </p>
         </div>
       )}
+
+      <div className="grid grid-cols-3 gap-2">
+        <Stat label="Appointments" value={String(bookings.length)} />
+        <Stat label="Hours on shift" value={shiftHours ? shiftHours.toFixed(1) : "—"} />
+        <Stat label="Completed" value={String(completed)} />
+      </div>
     </div>
   );
 }

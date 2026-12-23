@@ -6,7 +6,7 @@ export type EmployeeTab = "today" | "schedule" | "profile";
 const tabs: { key: EmployeeTab; label: string; icon: typeof CalendarClock }[] = [
   { key: "today", label: "Today", icon: CalendarClock },
   { key: "schedule", label: "Schedule", icon: CalendarDays },
-  { key: "profile", label: "Profile", icon: User },
+  { key: "profile", label: "Me", icon: User },
 ];
 
 type Props = { value: EmployeeTab; onChange: (t: EmployeeTab) => void };
@@ -17,7 +17,7 @@ export default function EmployeeTabBar({ value, onChange }: Props) {
       aria-label="Employee sections"
       className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:static sm:border sm:rounded-[16px] sm:bg-card sm:backdrop-blur-none"
     >
-      <div className="max-w-3xl mx-auto grid grid-cols-3">
+      <div className="max-w-5xl mx-auto grid grid-cols-3">
         {tabs.map(({ key, label, icon: Icon }) => {
           const active = value === key;
           return (

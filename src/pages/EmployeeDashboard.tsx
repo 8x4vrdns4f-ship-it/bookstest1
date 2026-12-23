@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Building2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { RefreshCw, Building2, CalendarPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -31,9 +32,18 @@ import {
 
 const EmployeeDashboard = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
 
-  const [tab, setTab] = useState<EmployeeTab>("today");
+  const tabParam = searchParams.get("tab");
+  const tab: EmployeeTab = tabParam === "schedule" || tabParam === "profile" ? tabParam : "today";
+  const setTab = useCallback((value: EmployeeTab) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("tab", value);
+      return next;
+    });
+  }, [setSearchParams]);
   const [employee, setEmployee] = useState<EmployeeRecord | null>(null);
   const [email, setEmail] = useState("");
   const [companyName, setCompanyName] = useState("");
@@ -55,6 +65,13 @@ const EmployeeDashboard = () => {
   const [selected, setSelected] = useState<EmployeeBooking | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const employeeIdRef = useRef<string | null>(null);
+  const timeOffScrollPending = useRef(false);
+
+  useEffect(() => {
+    if (tab !== "profile" || !timeOffScrollPending.current) return;
+    timeOffScrollPending.current = false;
+    document.getElementById("employee-time-off")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [tab]);
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -273,7 +290,7 @@ const EmployeeDashboard = () => {
         noIndex
       />
       <Navbar />
-      <main className="flex-1 px-4 sm:px-6 py-6 pb-28 sm:pb-10 max-w-3xl w-full mx-auto">
+      <main className="flex-1 px-4 sm:px-6 py-6 pb-28 sm:pb-10 max-w-5xl w-full mx-auto">
         {loading ? (
           <ListSkeleton rows={4} />
         ) : notLinked ? (
@@ -303,11 +320,38 @@ const EmployeeDashboard = () => {
             </div>
 
             {tab === "today" && (
-              <TodayView
-                bookings={todayBookings}
-                shift={todayShift}
-                onSelect={(b) => { setSelected(b); setSheetOpen(true); }}
-              />
+              <div className="lg:grid lg:grid-cols-3 lg:gap-6">
+                <div className="min-w-0 lg:col-span-2">
+                  <TodayView
+                    bookings={todayBookings}
+                    shifts={shifts}
+                    shift={todayShift}
+                    onSelect={(b) => { setSelected(b); setSheetOpen(true); }}
+                  />
+                </div>
+                <aside className="hidden lg:block space-y-4">
+                  <EmployeeStatsCard stats={stats} />
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2">
+                        <CalendarPlus size={18} className="text-primary" />
+                        <h2 className="font-semibold text-foreground">Time off</h2>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-2">Need a day away? Send a request to your manager.</p>
+                      <Button
+                        variant="outline"
+                        className="w-full mt-4"
+                        onClick={() => {
+                          timeOffScrollPending.current = true;
+                          setTab("profile");
+                        }}
+                      >
+                        Request time off
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </aside>
+              </div>
             )}
             {tab === "schedule" && (
               <ScheduleView
@@ -320,7 +364,9 @@ const EmployeeDashboard = () => {
             {tab === "profile" && (
               <div className="space-y-4">
                 <EmployeeStatsCard stats={stats} />
-                <TimeOffCard employee={employee} requests={timeOff} onChanged={load} />
+                <div id="employee-time-off" className="scroll-mt-6">
+                  <TimeOffCard employee={employee} requests={timeOff} onChanged={load} />
+                </div>
                 <EmployeeProfileCard
                   employee={employee}
                   email={email}
