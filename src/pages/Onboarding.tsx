@@ -8,10 +8,10 @@ import { Store, Clock, Link2, Check, Copy, ArrowLeft, ArrowRight, Rocket, Extern
 
 import { supabase } from "@/integrations/supabase/client";
 import SEO from "@/components/SEO";
+import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
@@ -61,6 +61,28 @@ const HOUR_PRESETS = [
     },
   },
 ] as const;
+
+const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+type DayKey = (typeof DAY_KEYS)[number];
+
+function formatDayList(days: DayKey[]) {
+  const indexes = days.map((day) => DAY_KEYS.indexOf(day));
+  const consecutive = indexes.every((value, index) => index === 0 || value === indexes[index - 1] + 1);
+  if (days.length >= 3 && consecutive) {
+    return `${DAY_LABELS[indexes[0]]}–${DAY_LABELS[indexes[indexes.length - 1]]}`;
+  }
+  return days.map((day) => DAY_LABELS[DAY_KEYS.indexOf(day)]).join(", ");
+}
+
+function describePresetHours(hours: Record<DayKey, { closed: boolean }>) {
+  const openDays = DAY_KEYS.filter((day) => !hours[day].closed);
+  const closedDays = DAY_KEYS.filter((day) => hours[day].closed);
+  return [
+    openDays.length ? `${formatDayList(openDays)} open` : "",
+    closedDays.length ? `${formatDayList(closedDays)} closed` : "",
+  ].filter(Boolean).join(" · ");
+}
 
 const STEPS = [
   { id: 1, title: "Business basics", icon: Store },
@@ -178,6 +200,13 @@ const Onboarding = () => {
     navigate("/dashboard", { replace: true });
   };
 
+  const connectStripe = async () => {
+    setFinishing(true);
+    await markComplete();
+    setFinishing(false);
+    navigate("/payments");
+  };
+
   const skip = async () => {
     setFinishing(true);
     await markComplete();
@@ -196,7 +225,6 @@ const Onboarding = () => {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const progress = (step / STEPS.length) * 100;
   const current = STEPS[step - 1];
   const CurrentIcon = current.icon;
 
@@ -213,23 +241,50 @@ const Onboarding = () => {
       <SEO title="Welcome to BookSuite" description="Set up your business in a minute." path="/onboarding" noIndex />
 
       <div className="mx-auto max-w-2xl px-4 py-10 md:py-16">
-        {/* Stepper */}
-        <div className="mb-8 space-y-3">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Step {step} of {STEPS.length}</span>
+        <div className="mb-8">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <BrandLogo size="sm" />
             <button
               type="button"
               onClick={skip}
-              className="underline-offset-4 hover:text-foreground hover:underline"
+              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               disabled={finishing}
             >
               Skip for now
             </button>
           </div>
-          <Progress value={progress} className="h-1.5" />
+          <ol className="grid grid-cols-4 gap-2" aria-label="Onboarding progress">
+            {STEPS.map((item) => {
+              const done = item.id < step;
+              const active = item.id === step;
+              return (
+                <li
+                  key={item.id}
+                  aria-current={active ? "step" : undefined}
+                  className="flex flex-col items-center gap-2 text-center"
+                >
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
+                    done
+                      ? "bg-success text-success-foreground"
+                      : active
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground"
+                  }`}>
+                    {done ? <Check className="h-4 w-4" aria-hidden="true" /> : item.id}
+                  </span>
+                  <span className={`hidden text-xs font-medium sm:block ${active ? "text-foreground" : "text-muted-foreground"}`}>
+                    {item.title}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mt-3 text-center text-xs text-muted-foreground sm:hidden">
+            Step {step} of {STEPS.length} · {current.title}
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-border/60 bg-card/60 shadow-2xl shadow-black/30 p-6 md:p-8">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm md:p-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="h-10 w-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
               <CurrentIcon className="h-5 w-5" />
@@ -313,19 +368,22 @@ const Onboarding = () => {
                           className={`w-full text-left rounded-xl border p-4 transition-colors ${
                             active
                               ? "border-primary bg-primary/10"
-                              : "border-border/60 bg-card/40 hover:border-border"
+                              : "border-border bg-background hover:border-primary/50"
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-medium text-foreground">{preset.label}</span>
-                            {active && <Check className="h-4 w-4 text-primary" />}
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <span className="block font-medium text-foreground">{preset.label}</span>
+                              <span className="mt-1 block text-xs text-muted-foreground">{describePresetHours(preset.hours)}</span>
+                            </div>
+                            {active && <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
                           </div>
                         </button>
                       );
                     })}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    You can edit individual days later in Settings → Working Hours.
+                    You can edit individual days later in Settings → Opening hours.
                   </p>
                   <div className="flex items-center justify-between pt-2">
                     <Button variant="ghost" onClick={() => setStep(1)}>
@@ -377,7 +435,7 @@ const Onboarding = () => {
 
               {step === 4 && (
                 <div className="space-y-5">
-                  <div className="rounded-xl border border-border/60 bg-card/40 p-4 space-y-2.5">
+                  <div className="rounded-xl border border-border bg-background p-4 space-y-2.5">
                     <p className="text-sm font-medium text-foreground">Already done</p>
                     {[
                       "Business details saved",
@@ -391,28 +449,49 @@ const Onboarding = () => {
                     ))}
                   </div>
 
-                  <div className="rounded-xl border border-border/60 bg-card/40 p-4 text-sm space-y-1.5">
+                  <div className="rounded-xl border border-border bg-background p-4 text-sm">
                     <p className="font-medium text-foreground">What's left</p>
-                    <p className="text-muted-foreground">
-                      Connect Stripe first: clients can't book until you do. Then add your team and
-                      share your link. The "Get set up" checklist on your dashboard walks you through
-                      each one.
+                    <ol className="mt-3 space-y-3">
+                      {[
+                        { title: "Connect Stripe", detail: "Clients can't book until you do." },
+                        { title: "Add your team", detail: "" },
+                        { title: "Share your link", detail: "" },
+                      ].map((item, index) => (
+                        <li key={item.title} className="flex items-start gap-3">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                            {index + 1}
+                          </span>
+                          <div>
+                            <p className="font-medium text-foreground">{item.title}</p>
+                            {item.detail && <p className="text-muted-foreground">{item.detail}</p>}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="mt-4 text-xs text-muted-foreground">
+                      The "Get set up" checklist on your dashboard walks you through each one.
                     </p>
-                    <p className="text-muted-foreground">
-                      Under <span className="text-foreground">Settings → Emails to your customers</span>{" "}
+                    <p className="mt-3 text-muted-foreground">
+                      Under <span className="text-foreground">Settings → Booking page → Emails to your customers</span>{" "}
                       you choose how customer emails are signed: your business name, with replies going to
                       your own inbox, and can send yourself a sample first.
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                     <Button variant="ghost" onClick={() => setStep(3)}>
                       <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
                     </Button>
-                    <Button onClick={finish} disabled={finishing}>
-                      {finishing ? "Finishing…" : "Go to dashboard"}
-                      <ArrowRight className="ml-1.5 h-4 w-4" />
-                    </Button>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button variant="secondary" onClick={finish} disabled={finishing}>
+                        {finishing ? "Finishing…" : "Go to dashboard"}
+                        <ArrowRight className="ml-1.5 h-4 w-4" />
+                      </Button>
+                      <Button onClick={connectStripe} disabled={finishing}>
+                        {finishing ? "Finishing…" : "Connect Stripe now"}
+                        <ArrowRight className="ml-1.5 h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}
