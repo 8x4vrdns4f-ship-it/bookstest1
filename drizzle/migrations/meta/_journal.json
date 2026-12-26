@@ -211,6 +211,13 @@
       "when": 1797175451875,
       "tag": "0029_add_shift_breaks_and_employee_pay",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798274837369,
+      "tag": "0030_tighten_employee_pay_owner_policy",
+      "breakpoints": true
     }
   ]
 }
