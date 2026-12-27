@@ -58,14 +58,8 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
         for (const extraDate of extraDates) {
           const { error: skipError } = await supabase.from("employee_shift_skips").delete().eq("employee_id", emp.id).eq("skip_date", extraDate);
           if (skipError) throw skipError;
-          const existingShift = weekShifts.find((row) => row.employee_id === emp.id && row.shift_date === extraDate);
-          if (existingShift) {
-            const { error } = await supabase.from("employee_shifts").update({ start_time: start, end_time: end, break_minutes: Number(breakMinutes), is_override: true }).eq("id", existingShift.id);
-            if (error) throw error;
-          } else {
-            const { error } = await supabase.from("employee_shifts").insert({ user_id: userId, employee_id: emp.id, shift_date: extraDate, start_time: start, end_time: end, break_minutes: Number(breakMinutes), is_override: true });
-            if (error) throw error;
-          }
+          const { error } = await supabase.from("employee_shifts").upsert({ user_id: userId, employee_id: emp.id, shift_date: extraDate, start_time: start, end_time: end, break_minutes: Number(breakMinutes), is_override: true }, { onConflict: "employee_id,shift_date" });
+          if (error) throw error;
         }
       } else if (shift) {
         await supabase.from("employee_shifts").delete().eq("id", shift.id);
