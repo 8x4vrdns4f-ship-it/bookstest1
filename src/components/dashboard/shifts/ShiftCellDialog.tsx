@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { format, parseISO } from "date-fns";
+import { addDays, format, parseISO, startOfWeek } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,7 +23,7 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
   dayHours?: DayHours;
   weekShifts: ShiftLike[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (dayCount: number) => void;
 }) {
   const { toast } = useToast();
   const [on, setOn] = useState(!!shift);
@@ -32,7 +32,11 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
   const [breakMinutes, setBreakMinutes] = useState(String(shift?.break_minutes ?? schedule?.break_minutes ?? 0));
   const [makeUsual, setMakeUsual] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [selectedDates, setSelectedDates] = useState<Set<string>>(() => new Set([date]));
   const choices = quickTimes(schedule, dayHours, weekShifts);
+  const weekStart = startOfWeek(parseISO(date), { weekStartsOn: 1 });
+  const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
+  const extraDates = weekDays.map((day) => format(day, "yyyy-MM-dd")).filter((dayDate) => dayDate !== date && selectedDates.has(dayDate));
 
   const save = async () => {
     if (on && end <= start) return toast({ title: "End time must be after start time", variant: "destructive" });
@@ -51,11 +55,23 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
           await supabase.from("employee_schedules").update({ start_time: start, end_time: end, break_minutes: Number(breakMinutes) }).eq("employee_id", emp.id);
           await supabase.rpc("apply_employee_schedule", { _employee_id: emp.id, _from: format(new Date(), "yyyy-MM-dd"), _replace: true });
         }
+        for (const extraDate of extraDates) {
+          const { error: skipError } = await supabase.from("employee_shift_skips").delete().eq("employee_id", emp.id).eq("skip_date", extraDate);
+          if (skipError) throw skipError;
+          const existingShift = weekShifts.find((row) => row.employee_id === emp.id && row.shift_date === extraDate);
+          if (existingShift) {
+            const { error } = await supabase.from("employee_shifts").update({ start_time: start, end_time: end, break_minutes: Number(breakMinutes), is_override: true }).eq("id", existingShift.id);
+            if (error) throw error;
+          } else {
+            const { error } = await supabase.from("employee_shifts").insert({ user_id: userId, employee_id: emp.id, shift_date: extraDate, start_time: start, end_time: end, break_minutes: Number(breakMinutes), is_override: true });
+            if (error) throw error;
+          }
+        }
       } else if (shift) {
         await supabase.from("employee_shifts").delete().eq("id", shift.id);
         await supabase.from("employee_shift_skips").upsert({ user_id: userId, employee_id: emp.id, skip_date: date }, { onConflict: "employee_id,skip_date" });
       }
-      onSaved();
+      onSaved(on ? selectedDates.size : 1);
     } catch (error) {
       toast({ title: "Couldn't save", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     } finally {
@@ -110,6 +126,34 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
                   <SelectContent>{BREAK_OPTIONS.map((value) => <SelectItem key={value} value={String(value)}>{value === 0 ? "None" : `${value} min`}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Also apply to</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {weekDays.map((day) => {
+                    const dayDate = format(day, "yyyy-MM-dd");
+                    const clickedDay = dayDate === date;
+                    const selected = selectedDates.has(dayDate);
+                    return (
+                      <button
+                        key={dayDate}
+                        type="button"
+                        disabled={clickedDay}
+                        aria-pressed={selected}
+                        aria-label={`Apply to ${format(day, "EEEE d MMMM")}`}
+                        onClick={() => setSelectedDates((current) => {
+                          const next = new Set(current);
+                          if (next.has(dayDate)) next.delete(dayDate);
+                          else next.add(dayDate);
+                          return next;
+                        })}
+                        className={`min-h-9 min-w-10 rounded-full border px-2 text-xs font-medium transition-colors ${selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary text-foreground hover:border-primary/50 hover:bg-primary/10"} ${clickedDay ? "cursor-default" : ""}`}
+                      >
+                        {format(day, "EEE")}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </>
           )}
           {on && schedule && (
@@ -121,7 +165,7 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
           {shift?.is_override && <p className="text-[11px] text-warning">This day is already a one-off change.</p>}
         </div>
         <DialogFooter>
-          <Button onClick={save} disabled={saving} className="min-h-11 w-full">{saving ? "Saving…" : "Save"}</Button>
+          <Button onClick={save} disabled={saving} className="min-h-11 w-full">{saving ? "Saving…" : on && selectedDates.size > 1 ? `Save ${selectedDates.size} days` : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

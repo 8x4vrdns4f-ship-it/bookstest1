@@ -392,7 +392,7 @@ const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay
           dayHours={hours?.[DAY_KEYS[parseISO(cell.date).getDay()]]}
           weekShifts={shifts}
           onClose={() => setCell(null)}
-          onSaved={() => { setCell(null); load(); toast({ title: "Shift updated" }); }}
+          onSaved={(dayCount) => { setCell(null); load(); toast({ title: dayCount > 1 ? `${dayCount} days saved` : "Shift updated" }); }}
         />
       )}
 
