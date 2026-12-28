@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays, format, isSameDay, parseISO, startOfWeek } from "date-fns";
-import { AlertTriangle, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Info, Pencil, Printer, Repeat } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Clock3, Info, Pencil, Printer, Repeat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,12 +9,13 @@ import EmptyState from "@/components/app/EmptyState";
 import ListSkeleton from "@/components/app/ListSkeleton";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { bookingCoverageReason, countsForCoverage, DAY_KEYS, formatHours, netShiftHours, onApprovedLeave, teamHoursForDate, wageEstimate, wageForHours, ymd, type BookingLike, type DayHours, type ShiftLike, type TimeOffLike } from "@/lib/shiftsMath";
+import { bookingCoverageReason, countsForCoverage, DAY_KEYS, formatHours, netShiftHours, onApprovedLeave, teamHoursForDate, wageEstimate, wageForHours, ymd, type BookingLike, type DayHours, type ShiftLike, type TimeOffLike, type ShiftType } from "@/lib/shiftsMath";
 import { money } from "@/lib/bookingCancel";
 import AddEmployeeDialog from "./AddEmployeeDialog";
 import WeeklyScheduleEditor, { Schedule, WEEKDAYS } from "./WeeklyScheduleEditor";
 import ShiftCellDialog, { type ShiftEmployee } from "./shifts/ShiftCellDialog";
 import CopyWeekDialog from "./shifts/CopyWeekDialog";
+import ShiftTypesDialog from "./shifts/ShiftTypesDialog";
 
 const todayStr = () => ymd(new Date());
 const short = (time: string) => time.slice(0, 5).replace(/^0/, "").replace(":00", "");
@@ -43,6 +44,8 @@ const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay
   const [usualFor, setUsualFor] = useState<ShiftEmployee | null>(null);
   const [cell, setCell] = useState<{ emp: ShiftEmployee; date: string } | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [shiftTypesOpen, setShiftTypesOpen] = useState(false);
+  const [shiftTypes, setShiftTypes] = useState<ShiftType[]>([]);
   const [coverageDate, setCoverageDate] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [showExplainer, setShowExplainer] = useState(false);
@@ -60,7 +63,7 @@ const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay
 
   const load = async () => {
     setLoading(true);
-    const [emp, sh, sc, leave, bs, ov, bk] = await Promise.all([
+    const [emp, sh, sc, leave, bs, ov, bk, st] = await Promise.all([
       supabase.from("employees").select("id, name, position").eq("user_id", userId).order("name"),
       supabase.from("employee_shifts").select("id, employee_id, shift_date, start_time, end_time, break_minutes, is_override").eq("user_id", userId).gte("shift_date", from).lte("shift_date", to),
       supabase.from("employee_schedules").select("id, employee_id, weekdays, start_time, end_time, break_minutes, effective_from").eq("user_id", userId),
@@ -68,6 +71,7 @@ const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay
       supabase.from("business_settings").select("working_hours, currency").eq("user_id", userId).maybeSingle(),
       supabase.from("date_overrides").select("override_date, closed").eq("user_id", userId).gte("override_date", from).lte("override_date", to),
       supabase.from("bookings").select("id, booking_date, booking_time, duration_minutes, assigned_employee_id, client_name, service, status").eq("user_id", userId).gte("booking_date", from).lte("booking_date", to).not("status", "in", "(cancelled,declined,expired)").order("booking_time"),
+      supabase.from("shift_types").select("id, name, start_time, end_time, break_minutes").eq("user_id", userId).order("created_at"),
     ]);
     const payRows = canViewPay
       ? (await supabase.from("employee_pay").select("employee_id, hourly_rate").eq("user_id", userId)).data || []
@@ -79,6 +83,7 @@ const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay
     setSchedules(scheduleMap);
     setTimeOff((leave.data as TimeOffLike[]) || []);
     setBookings((bk.data as BookingLike[]) || []);
+    setShiftTypes((st.data as ShiftType[]) || []);
     setPay(Object.fromEntries(payRows.map((row) => [row.employee_id, Number(row.hourly_rate)])));
     setCurrency(bs.data?.currency || "GBP");
     setHours((bs.data?.working_hours as unknown as Record<string, DayHours>) || null);
@@ -181,6 +186,7 @@ const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay
         <Button variant="outline" size="icon" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Next week" className="min-h-11 min-w-11"><ChevronRight size={16} /></Button>
         <span className="ml-1 text-sm font-medium text-foreground">{weekLabel}</span>
         <div className="flex flex-wrap gap-2 md:ml-auto">
+          <Button variant="outline" size="sm" onClick={() => setShiftTypesOpen(true)} className="min-h-11 gap-1.5"><Clock3 size={14} /> Shift types</Button>
           <Button variant="outline" size="sm" onClick={() => setCopyOpen(true)} disabled={!employees.length} className="min-h-11 gap-1.5"><Copy size={14} /> Copy week</Button>
           <Button variant="outline" size="sm" onClick={() => window.print()} disabled={!employees.length} className="min-h-11 gap-1.5"><Printer size={14} /> Print</Button>
           <AddEmployeeDialog userId={userId} onEmployeeAdded={load} />
@@ -391,12 +397,15 @@ const ShiftsView = ({ userId, canViewPay = false }: { userId: string; canViewPay
           schedule={schedules[cell.emp.id]}
           dayHours={hours?.[DAY_KEYS[parseISO(cell.date).getDay()]]}
           weekShifts={shifts}
+          shiftTypes={shiftTypes}
           onClose={() => setCell(null)}
           onSaved={(dayCount) => { setCell(null); load(); toast({ title: dayCount > 1 ? `${dayCount} days saved` : "Shift updated" }); }}
         />
       )}
 
       {copyOpen && <CopyWeekDialog userId={userId} sourceWeekStart={from} employees={employees} hours={hours} onClose={() => setCopyOpen(false)} onSaved={() => { setCopyOpen(false); load(); }} />}
+
+      {shiftTypesOpen && <ShiftTypesDialog userId={userId} types={shiftTypes} onClose={() => setShiftTypesOpen(false)} onChanged={load} />}
 
       <Dialog open={!!coverageDate} onOpenChange={(open) => !open && setCoverageDate(null)}>
         <DialogContent className="max-w-md border-border bg-card">

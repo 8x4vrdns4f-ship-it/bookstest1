@@ -12,6 +12,16 @@ describe("quick times", () => {
     expect(result[2]).toMatchObject({ start: "10:00", end: "18:00" });
     expect(new Set(result.map((row) => `${row.start}-${row.end}`)).size).toBe(result.length);
   });
+  it("puts saved types first with their breaks and skips duplicate times", () => {
+    const types = [
+      { id: "t1", name: "Early", start_time: "07:00", end_time: "15:00", break_minutes: 30 },
+      { id: "t2", name: "Late", start_time: "12:00", end_time: "20:00", break_minutes: 45 },
+      { id: "t3", name: "Usual copy", start_time: "09:00", end_time: "17:00", break_minutes: 15 },
+    ];
+    const result = quickTimes({ weekdays: [1], start_time: "09:00", end_time: "17:00" }, undefined, [shift("1", "e1", "2026-12-14", "12:00", "20:00")], types);
+    expect(result.map((row) => row.label)).toEqual(["Early", "Late", "Usual copy"]);
+    expect(result[0]).toMatchObject({ start: "07:00", end: "15:00", breakMinutes: 30 });
+  });
   it("omits a closed opening and invalid times", () => {
     expect(quickTimes(undefined, { open: "09:00", close: "17:00", closed: true }, [])).toEqual([]);
     expect(quickTimes(undefined, undefined, [shift("1", "e1", "2026-12-14", "17:00", "09:00")])).toEqual([]);

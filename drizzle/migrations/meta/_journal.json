@@ -218,6 +218,13 @@
       "when": 1798274837369,
       "tag": "0030_tighten_employee_pay_owner_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798445569528,
+      "tag": "0031_add_shift_types",
+      "breakpoints": true
     }
   ]
 }

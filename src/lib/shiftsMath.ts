@@ -10,6 +10,7 @@ export type ShiftLike = {
   is_override?: boolean;
 };
 export type ScheduleLike = { weekdays: number[]; start_time: string; end_time: string; break_minutes?: number };
+export type ShiftType = { id: string; name: string; start_time: string; end_time: string; break_minutes: number };
 export type DayHours = { open: string; close: string; closed: boolean };
 export type TimeOffLike = { employee_id: string; start_date: string; end_date: string };
 export type SkipLike = { employee_id: string; skip_date: string };
@@ -39,23 +40,25 @@ export const BREAK_OPTIONS = [0, 15, 30, 45, 60] as const;
 export const onApprovedLeave = (timeOff: TimeOffLike[], employeeId: string, date: string) =>
   timeOff.some((row) => row.employee_id === employeeId && row.start_date <= date && row.end_date >= date);
 
-export type QuickTime = { key: string; label: string; start: string; end: string };
+export type QuickTime = { key: string; label: string; start: string; end: string; breakMinutes?: number };
 const timeKey = (start: string, end: string) => `${start.slice(0, 5)}-${end.slice(0, 5)}`;
 
-/** Usual/opening hours first, then the three most-used distinct times in the shown week. */
+/** Saved types first, then usual/opening hours and the three most-used distinct week times. */
 export function quickTimes(
   schedule: ScheduleLike | undefined,
   opening: DayHours | undefined,
   weekShifts: ShiftLike[],
+  shiftTypes: ShiftType[] = [],
 ): QuickTime[] {
   const result: QuickTime[] = [];
   const seen = new Set<string>();
-  const add = (label: string, start: string, end: string) => {
+  const add = (label: string, start: string, end: string, breakMinutes?: number) => {
     const key = timeKey(start, end);
     if (seen.has(key) || minutes(end) <= minutes(start)) return;
     seen.add(key);
-    result.push({ key, label, start: start.slice(0, 5), end: end.slice(0, 5) });
+    result.push({ key, label, start: start.slice(0, 5), end: end.slice(0, 5), ...(breakMinutes === undefined ? {} : { breakMinutes }) });
   };
+  shiftTypes.forEach((type) => add(type.name, type.start_time, type.end_time, type.break_minutes));
   if (schedule?.weekdays.length) add("Usual hours", schedule.start_time, schedule.end_time);
   if (opening && !opening.closed) add("Opening hours", opening.open, opening.close);
 

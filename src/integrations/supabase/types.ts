@@ -1752,6 +1752,37 @@ export type Database = {
         }
         Relationships: []
       }
+      shift_types: {
+        Row: {
+          break_minutes: number
+          created_at: string | null
+          end_time: string
+          id: string
+          name: string
+          start_time: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          break_minutes?: number
+          created_at?: string | null
+          end_time: string
+          id?: string
+          name: string
+          start_time: string
+          user_id: string
+        }
+        Update: {
+          break_minutes?: number
+          created_at?: string | null
+          end_time?: string
+          id?: string
+          name?: string
+          start_time?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           canceled_at: string | null

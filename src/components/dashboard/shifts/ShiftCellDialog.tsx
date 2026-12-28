@@ -9,12 +9,12 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TimeField } from "@/components/ui/date-time-fields";
 import { useToast } from "@/hooks/use-toast";
-import { BREAK_OPTIONS, formatHours, netShiftHours, quickTimes, type DayHours, type ShiftLike } from "@/lib/shiftsMath";
+import { BREAK_OPTIONS, formatHours, netShiftHours, quickTimes, type DayHours, type ShiftLike, type ShiftType } from "@/lib/shiftsMath";
 import type { Schedule } from "../WeeklyScheduleEditor";
 
 export type ShiftEmployee = { id: string; name: string; position: string | null };
 
-export default function ShiftCellDialog({ userId, emp, date, shift, schedule, dayHours, weekShifts, onClose, onSaved }: {
+export default function ShiftCellDialog({ userId, emp, date, shift, schedule, dayHours, weekShifts, shiftTypes, onClose, onSaved }: {
   userId: string;
   emp: ShiftEmployee;
   date: string;
@@ -22,6 +22,7 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
   schedule?: Schedule;
   dayHours?: DayHours;
   weekShifts: ShiftLike[];
+  shiftTypes: ShiftType[];
   onClose: () => void;
   onSaved: (dayCount: number) => void;
 }) {
@@ -33,7 +34,7 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
   const [makeUsual, setMakeUsual] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedDates, setSelectedDates] = useState<Set<string>>(() => new Set([date]));
-  const choices = quickTimes(schedule, dayHours, weekShifts);
+  const choices = quickTimes(schedule, dayHours, weekShifts, shiftTypes);
   const weekStart = startOfWeek(parseISO(date), { weekStartsOn: 1 });
   const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
   const extraDates = weekDays.map((day) => format(day, "yyyy-MM-dd")).filter((dayDate) => dayDate !== date && selectedDates.has(dayDate));
@@ -95,7 +96,7 @@ export default function ShiftCellDialog({ userId, emp, date, shift, schedule, da
                       <button
                         key={choice.key}
                         type="button"
-                        onClick={() => { setStart(choice.start); setEnd(choice.end); }}
+                        onClick={() => { setStart(choice.start); setEnd(choice.end); if (choice.breakMinutes !== undefined) setBreakMinutes(String(choice.breakMinutes)); }}
                         className="min-h-10 rounded-full border border-border bg-secondary px-3 text-left text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10"
                       >
                         <span className="font-medium">{choice.label}</span>
