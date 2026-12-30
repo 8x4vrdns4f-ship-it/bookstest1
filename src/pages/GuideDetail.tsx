@@ -493,8 +493,8 @@ const GUIDES: Guide[] = [
 
         <h2>How BookSuite handles it</h2>
         <p>
-          In BookSuite you set your notice period once: Settings → Booking Preferences →
-          Cancellation Policy. BookSuite then writes the policy line for you. Clients see
+          In BookSuite you set your notice period once: Settings → Bookings &amp; payments →
+          Cancellation policy. BookSuite then writes the policy line for you. Clients see
           it when they book and again in their confirmation email. They can cancel from
           the secure link in that email, or cancel and reschedule from My bookings. Before
           they confirm a cancellation, they see exactly what will be refunded. Refunds
@@ -574,7 +574,9 @@ const GUIDES: Guide[] = [
         <p>
           In BookSuite you set each person's usual week once, on the Shifts page: the
           days they work and their hours. It repeats with no end date, and you click a
-          single day to make a one-off change. Staff join your business with your
+          single day to make a one-off change. You can give the same hours to several days at
+          once, and save shifts you use a lot, like Early or Late, to add them in one
+          tap. Staff join your business with your
           company code. Each gets their own view of today's bookings, their upcoming
           shifts and their holiday balance, and they request time off for you to
           approve. When you assign a booking, BookSuite shows who is working, off or on
