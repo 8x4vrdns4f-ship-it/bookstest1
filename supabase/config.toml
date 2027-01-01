@@ -55,3 +55,12 @@ project_id = "rehafgjaqbdeuatnfiyk"
 
 [functions.partner-admin]
   verify_jwt = false
+
+[functions.partner-connect]
+  verify_jwt = false
+
+[functions.partner-commissions]
+  verify_jwt = false
+
+[functions.partner-payouts]
+  verify_jwt = false

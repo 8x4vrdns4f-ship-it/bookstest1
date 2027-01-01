@@ -1302,6 +1302,92 @@ export type Database = {
           },
         ]
       }
+      partner_commissions: {
+        Row: {
+          amount_minor: number
+          base_minor: number
+          billing_interval: string
+          clears_at: string
+          created_at: string
+          environment: string
+          id: string
+          month_key: string
+          months: number
+          paid_at: string
+          partner_id: string
+          payout_id: string | null
+          referral_id: string
+          referred_user_id: string
+          reversed_at: string | null
+          reversed_reason: string | null
+          status: string
+          stripe_invoice_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          base_minor: number
+          billing_interval: string
+          clears_at: string
+          created_at?: string
+          environment: string
+          id?: string
+          month_key: string
+          months: number
+          paid_at: string
+          partner_id: string
+          payout_id?: string | null
+          referral_id: string
+          referred_user_id: string
+          reversed_at?: string | null
+          reversed_reason?: string | null
+          status: string
+          stripe_invoice_id: string
+        }
+        Update: {
+          amount_minor?: number
+          base_minor?: number
+          billing_interval?: string
+          clears_at?: string
+          created_at?: string
+          environment?: string
+          id?: string
+          month_key?: string
+          months?: number
+          paid_at?: string
+          partner_id?: string
+          payout_id?: string | null
+          referral_id?: string
+          referred_user_id?: string
+          reversed_at?: string | null
+          reversed_reason?: string | null
+          status?: string
+          stripe_invoice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_commissions_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_commissions_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "partner_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_commissions_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "partner_referrals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_demo_grants: {
         Row: {
           email_hash: string
@@ -1323,6 +1409,60 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      partner_payouts: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          environment: string
+          error: string | null
+          id: string
+          paid_at: string | null
+          partner_id: string
+          period: string
+          status: string
+          stripe_destination: string | null
+          stripe_transfer_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          environment: string
+          error?: string | null
+          id?: string
+          paid_at?: string | null
+          partner_id: string
+          period: string
+          status?: string
+          stripe_destination?: string | null
+          stripe_transfer_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          environment?: string
+          error?: string | null
+          id?: string
+          paid_at?: string | null
+          partner_id?: string
+          period?: string
+          status?: string
+          stripe_destination?: string | null
+          stripe_transfer_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_payouts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       partner_referrals: {
         Row: {
@@ -1445,6 +1585,8 @@ export type Database = {
           niche: string | null
           note: string | null
           status: string
+          stripe_account_env: string | null
+          stripe_account_id: string | null
           tiktok: string | null
           updated_at: string
           user_id: string
@@ -1465,6 +1607,8 @@ export type Database = {
           niche?: string | null
           note?: string | null
           status: string
+          stripe_account_env?: string | null
+          stripe_account_id?: string | null
           tiktok?: string | null
           updated_at?: string
           user_id: string
@@ -1484,6 +1628,8 @@ export type Database = {
           niche?: string | null
           note?: string | null
           status?: string
+          stripe_account_env?: string | null
+          stripe_account_id?: string | null
           tiktok?: string | null
           updated_at?: string
           user_id?: string
@@ -2433,7 +2579,15 @@ export type Database = {
         Args: { _user_id: string }
         Returns: undefined
       }
+      fail_partner_payout: {
+        Args: { _error: string; _payout_id: string }
+        Returns: undefined
+      }
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
+      finish_partner_payout: {
+        Args: { _payout_id: string; _transfer_id: string }
+        Returns: undefined
+      }
       generate_booking_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2624,6 +2778,22 @@ export type Database = {
           user_id: string
         }[]
       }
+      partner_admin_commissions: {
+        Args: { _limit?: number; _offset?: number }
+        Returns: {
+          amount_minor: number
+          base_minor: number
+          business_name: string
+          clears_at: string
+          code: string
+          id: string
+          paid_at: string
+          partner_email: string
+          reversed_reason: string
+          status: string
+          total_count: number
+        }[]
+      }
       partner_admin_list: {
         Args: { _limit?: number; _offset?: number; _status: string }
         Returns: {
@@ -2647,6 +2817,30 @@ export type Database = {
           youtube: string
         }[]
       }
+      partner_admin_money_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cleared: number
+          failed_payouts: number
+          paid: number
+          pending: number
+          reversed: number
+        }[]
+      }
+      partner_admin_payouts: {
+        Args: { _limit?: number; _offset?: number }
+        Returns: {
+          amount_minor: number
+          code: string
+          error: string
+          id: string
+          paid_at: string
+          partner_email: string
+          period: string
+          status: string
+          total_count: number
+        }[]
+      }
       partner_admin_videos: {
         Args: { _limit?: number; _offset?: number; _status?: string }
         Returns: {
@@ -2660,6 +2854,16 @@ export type Database = {
           status: string
           total_count: number
           url: string
+        }[]
+      }
+      partner_money: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cleared: number
+          earned: number
+          paid: number
+          paying_businesses: number
+          pending: number
         }[]
       }
       partner_programme_live: {
@@ -2705,6 +2909,18 @@ export type Database = {
           _user_id: string
         }
         Returns: number
+      }
+      reserve_partner_payout: {
+        Args: {
+          _env: string
+          _min_minor: number
+          _partner_id: string
+          _period: string
+        }
+        Returns: {
+          payout_id: string
+          total_minor: number
+        }[]
       }
       tier_allows: {
         Args: { _feature: string; _tier: string }

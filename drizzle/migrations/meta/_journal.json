@@ -246,6 +246,13 @@
       "when": 1798815634560,
       "tag": "0034_add_partner_programme_phase_a",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798817411140,
+      "tag": "0035_add_partner_programme_phase_b",
+      "breakpoints": true
     }
   ]
 }

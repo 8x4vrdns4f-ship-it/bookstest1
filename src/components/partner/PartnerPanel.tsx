@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import SectionCard from "@/components/app/SectionCard";
 import StatCard from "@/components/app/StatCard";
+import PartnerEarnings from "./PartnerEarnings";
 import ProgrammeRules from "./ProgrammeRules";
 import { callPartner } from "@/lib/partnerApi";
 import { detectPlatform } from "../../../supabase/functions/_shared/partner-rules";
@@ -88,12 +89,7 @@ export default function PartnerPanel({ code, userId }: { code: string; userId: s
       </div>
       {stats.isError && <p role="alert" className="text-sm text-destructive">Couldn't load your numbers.</p>}
 
-      <div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {["Earned", "Pending", "Cleared", "Paid"].map((label) => <StatCard key={label} label={label} value="£0.00" />)}
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">Earnings aren't being calculated yet, so these show £0.00.</p>
-      </div>
+      <PartnerEarnings userId={userId} />
 
       <SectionCard title="Submit a video" description="Paste the link to your TikTok, Instagram or YouTube video.">
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}>

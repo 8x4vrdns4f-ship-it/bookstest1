@@ -109,11 +109,150 @@ export function cleanHandle(value: unknown): string | null | undefined {
 }
 
 export type PartnerAction =
-  | "decide" | "review_video"
+  | "decide" | "review_video" | "view_money"
   | "set_live" | "list_managers" | "add_manager" | "remove_manager";
 
 /** Partner managers may only handle applications and videos. */
 export function canDoAction(action: PartnerAction, roles: { isAdmin: boolean; isManager: boolean }): boolean {
   if (roles.isAdmin) return true;
   return roles.isManager && (action === "decide" || action === "review_video");
+}
+
+// ---------- Money: commission, reversal, clearing and payouts ----------
+// All amounts are in pence.
+
+export type BillingInterval = "month" | "year";
+
+export type CommissionRecord = {
+  /** YYYY-MM of the billing period the commission belongs to. */
+  monthKey: string;
+  interval: BillingInterval;
+  /** How many of the paid months this row uses (annual: all that were left). */
+  months: number;
+  amountMinor: number;
+  status: string;
+};
+
+/** A booking-cost charge on the invoice is not part of the plan. */
+// deno-lint-ignore no-explicit-any
+function isPlanLine(line: any): boolean {
+  if (line?.metadata?.booksuite_ledger) return false;
+  if (line?.parent?.type === "subscription_item_details") return true;
+  // Proration lines from a mid-period plan change.
+  return !!line?.parent?.invoice_item_details?.subscription;
+}
+
+/** What a line came to after discounts. */
+// deno-lint-ignore no-explicit-any
+function lineNet(line: any): number {
+  const discounts = (line?.discount_amounts ?? []) as Array<{ amount?: number }>;
+  return Number(line?.amount ?? 0) - discounts.reduce((sum, d) => sum + Number(d.amount ?? 0), 0);
+}
+
+/**
+ * The part of a paid invoice that paid for the plan itself, or null when none
+ * did (trials, booking-cost charges, credits).
+ */
+// deno-lint-ignore no-explicit-any
+export function planPayment(amountPaidMinor: number, lines: any[]): { planPaidMinor: number; priceId: string; periodEnd: number } | null {
+  const plan = lines.filter(isPlanLine);
+  const charged = plan.filter((l) => Number(l.amount) > 0)
+    .sort((a, b) => Number(b.period?.end ?? 0) - Number(a.period?.end ?? 0) || Number(b.amount) - Number(a.amount));
+  const main = charged[0];
+  const priceId = main?.pricing?.price_details?.price;
+  if (!main || !priceId) return null;
+  const planNet = plan.reduce((sum, l) => sum + lineNet(l), 0);
+  const otherNet = lines.filter((l) => !isPlanLine(l)).reduce((sum, l) => sum + lineNet(l), 0);
+  const planPaidMinor = Math.max(0, Math.min(planNet, amountPaidMinor - Math.max(0, otherNet)));
+  if (planPaidMinor <= 0) return null;
+  return {
+    planPaidMinor,
+    priceId: typeof priceId === "string" ? priceId : priceId.id,
+    periodEnd: Number(main.period?.end ?? 0),
+  };
+}
+
+export const monthKeyFor = (periodEndSeconds: number): string => new Date(periodEndSeconds * 1000).toISOString().slice(0, 7);
+
+/** Paid months already used up. Reversed (refunded) commission does not count. */
+export function monthsUsed(records: CommissionRecord[]): number {
+  const live = records.filter((r) => r.status !== "reversed");
+  const monthly = new Set(live.filter((r) => r.interval === "month").map((r) => r.monthKey));
+  return monthly.size + live.filter((r) => r.interval === "year").reduce((sum, r) => sum + r.months, 0);
+}
+
+/** Commission on one payment by a referred business, or null when none is due. */
+export function commissionFor(input: {
+  interval: BillingInterval;
+  planPaidMinor: number;
+  monthKey: string;
+  records: CommissionRecord[];
+}): { amountMinor: number; months: number } | null {
+  const { interval, planPaidMinor, monthKey, records } = input;
+  if (planPaidMinor <= 0) return null;
+  const used = monthsUsed(records);
+  const full = (planPaidMinor * PARTNER_CONFIG.commissionPercent) / 100;
+  const live = records.filter((r) => r.status !== "reversed");
+
+  if (interval === "year") {
+    const remaining = PARTNER_CONFIG.commissionMonths - used;
+    // An annual plan pays once.
+    if (remaining <= 0 || live.some((r) => r.interval === "year")) return null;
+    const amountMinor = Math.min(
+      Math.round((full * remaining) / 12),
+      PARTNER_CONFIG.monthlyCapMinor * remaining,
+      PARTNER_CONFIG.annualCapMinor,
+    );
+    return amountMinor > 0 ? { amountMinor, months: remaining } : null;
+  }
+
+  // A mid-month upgrade shares that month's cap and uses no extra month.
+  const sameMonth = live.filter((r) => r.interval === "month" && r.monthKey === monthKey);
+  if (!sameMonth.length && used >= PARTNER_CONFIG.commissionMonths) return null;
+  const room = PARTNER_CONFIG.monthlyCapMinor - sameMonth.reduce((sum, r) => sum + r.amountMinor, 0);
+  const amountMinor = Math.min(Math.round(full), room);
+  return amountMinor > 0 ? { amountMinor, months: 1 } : null;
+}
+
+export const clearsAt = (paidAtMs: number): number => paidAtMs + PARTNER_CONFIG.clearingDays * DAY_MS;
+
+export type ReversalEvent = { kind: "refund" | "dispute" | "credit_note"; at: number; status?: string | null };
+
+/** Why a commission must be reversed, or null. Only events inside the waiting period count. */
+export function reversalReason(events: ReversalEvent[], clearsAtMs: number): string | null {
+  const hit = events.find((e) => e.at <= clearsAtMs && !["failed", "canceled", "void"].includes(String(e.status ?? "")));
+  if (!hit) return null;
+  return hit.kind === "dispute" ? "Payment disputed" : "Payment refunded";
+}
+
+function londonParts(now: Date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return { year: get("year"), month: get("month"), day: get("day"), hour: get("hour") };
+}
+
+export const PAYOUT_HOUR = 9;
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "YYYY-MM" when it is payout time (the 1st, 09:00 UK), otherwise null. */
+export function payoutPeriod(now: Date): string | null {
+  const p = londonParts(now);
+  return p.day === 1 && p.hour === PAYOUT_HOUR ? `${p.year}-${pad(p.month)}` : null;
+}
+
+/** Date (YYYY-MM-DD) of the next payout run. */
+export function nextPayoutDate(now: Date): string {
+  const p = londonParts(now);
+  if (p.day === 1 && p.hour < PAYOUT_HOUR) return `${p.year}-${pad(p.month)}-01`;
+  return p.month === 12 ? `${p.year + 1}-01-01` : `${p.year}-${pad(p.month + 1)}-01`;
+}
+
+export const payoutKey = (partnerId: string, period: string): string => `partner-payout-${partnerId}-${period}`;
+
+/** True when Stripe certainly refused the request, so no money moved. */
+export function definitelyNotSent(error: unknown): boolean {
+  const status = Number((error as { statusCode?: number })?.statusCode);
+  return status >= 400 && status < 500 && status !== 408 && status !== 409;
 }

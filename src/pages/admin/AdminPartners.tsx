@@ -14,9 +14,11 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import PartnerMoneyTab from "@/components/admin/PartnerMoneyTab";
 import { usePartnerRoles } from "@/hooks/usePartner";
 import { callPartner } from "@/lib/partnerApi";
 import { PARTNER_CONFIG } from "../../../supabase/functions/_shared/partner-config";
+import { canDoAction } from "../../../supabase/functions/_shared/partner-rules";
 
 const PAGE = 50;
 const KEY = "admin-partners";
@@ -289,7 +291,8 @@ function PartnerList({ page, onPage }: { page: number; onPage: (p: number) => vo
 const TABS = [["applications", "Applications"], ["videos", "Videos"], ["partners", "Partners"]] as const;
 
 export default function AdminPartners() {
-  const { isAdmin } = usePartnerRoles();
+  const { isAdmin, isManager } = usePartnerRoles();
+  const seesMoney = canDoAction("view_money", { isAdmin, isManager });
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") ?? "applications";
   const page = Math.max(0, Number(params.get("page")) || 0);
@@ -307,13 +310,15 @@ export default function AdminPartners() {
         </>
       )}
       <div className="flex gap-2 overflow-x-auto">
-        {TABS.map(([value, label]) => (
+        {[...TABS, ...(seesMoney ? [["money", "Money"] as const] : [])].map(([value, label]) => (
           <Button key={value} className="min-h-11" variant={tab === value ? "default" : "outline"} aria-pressed={tab === value} onClick={() => set({ tab: value })}>
             {label}
           </Button>
         ))}
       </div>
-      {tab === "videos" ? (
+      {tab === "money" && seesMoney ? (
+        <PartnerMoneyTab page={page} onPage={onPage} />
+      ) : tab === "videos" ? (
         <Videos page={page} onPage={onPage} all={all} onAll={(a) => set({ tab: "videos", ...(a ? { all: "1" } : {}) })} />
       ) : tab === "partners" ? (
         <PartnerList page={page} onPage={onPage} />
