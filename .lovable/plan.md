@@ -1,116 +1,79 @@
-# BookSuite partner programme
+# Paid gift-month packs
 
-Your fixed rules are built as written unless listed below. Everything stays hidden behind an admin switch, "Partner programme live" (default off). While it is off, only your admin account can see the new pages.
+## What gets built
 
-## Where the spec meets the app today
+**Buying.** The "Gift months" card returns to the dashboard for any business on a plan (trial, paid or gift), not creator demo accounts. Pick a tier and a pack, pay once by card on Stripe's checkout page. No partner commission.
 
-1. **Free trial bug (already there).** The plan check saves a record for every signed-in user, paying or not. Checkout then treats any record as "already had a subscription". So a business that finishes setup and reaches the dashboard before choosing a plan is refused the trial. Referred sign-ups would hit this. Step 0 fixes it. Found by reading the code, not by running it.
-2. **"No earlier subscription"** therefore has to check real history (Stripe subscriptions and redeemed gift codes), not whether a record exists.
-3. **There is a Stripe webhook in the code** (refunds, disputes, paid invoices) and a live signing secret is saved. I have not checked that Stripe is delivering to it. The daily job stays the source of truth.
-4. **Every non-staff sign-up gets a business automatically**, so creators look like businesses. Rule: a business gets its link automatically once it has a plan (trial, paid or gift). A creator gets one only when accepted.
-5. **Plan limits are enforced in the database**, so the demo cannot live only in the plan check. The database tier functions must read it too.
-6. **Subscription invoices can include booking-cost charges** (refunds, card fees, chargebacks a business owes). Commission counts plan lines only.
-7. **Businesses connecting Stripe must accept responsibility for booking refunds and chargebacks.** A business that only wants commission would have to tick that too. I keep the existing step, as you asked to reuse it.
-8. **Gift packs do not exist yet.** I add a "demo account" check for the future purchase to use.
-9. **Transfers need money in BookSuite's Stripe balance.** If it is paid out to your bank before the 1st, transfers fail and retry next month. I have not checked your payout settings.
-10. **Subscription checkout uses live Stripe even in preview**, so commission is tested with sample data, not a real subscription.
-11. **Platinum has no booking fees**, so demo creators taking real bookings pay none.
+| Tier | 1 month | 3 months (10% off) | 6 months (15% off) |
+|---|---|---|---|
+| Silver | £25 | £67.50 | £127.50 |
+| Gold | £59 | £159.30 | £300.90 |
+| Platinum | £199 | £537.30 | £1,014.90 |
 
-## Tracking and cookie consent (what I chose)
+Once Stripe confirms payment, the buyer gets one code, shown as Active, Used, Expired or Refunded with a copy button. Unused codes expire after 12 months.
 
-- UK rules cover browser storage including sessionStorage, not only cookies ([ICO](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-storage-and-access-technologies)). I treat referral storage as needing consent (my reading, not legal advice).
-- **Before consent:** the code is held only in the page's memory and the URL (carried into sign-up and Google sign-in). Nothing is written to the device.
-- **After Accept:** saved in localStorage for 30 days, last click wins.
-- Earlier "Accept" answers did not cover referrals, so the banner asks again, only for visitors arriving on a referral link. Normal visitors see no change. The Cookie page gets a referral line and a "forget my referral" button.
-- A code typed at sign-up is saved on the account, so verifying on another device still works.
-- Clicks are a daily count per partner, with no visitor details.
+**Redeeming** (the existing box on Pricing).
 
-## Step 0
+| Redeemer | What happens |
+|---|---|
+| New or lapsed account | Gets that tier for the months, no card |
+| Paying subscriber | Gets Stripe account credit, used on the next bills |
+| On a free trial | Refused until the trial ends |
+| Gift still running | Refused (one code at a time) |
+| Creator demo running | Refused until the demo ends |
 
-Trial eligibility counts only a real earlier subscription or gift.
+**Admin, Gift codes.** Shows buyer, amount and status. A Refund button appears only for unused bought codes within 14 days. It refunds in Stripe and marks the code Refunded. A refund made in Stripe, or a chargeback, also cancels an unused code.
 
-## Phase A
+Admin-created and existing codes behave as today: 30 days, refused if there is an active plan.
 
-- **Switch** in Admin.
-- **Tracking and claiming:** `?ref=CODE` on any page; optional "Referral code" box on sign-up. Claimed once, only for a business account created in the last 30 days and after the click, never staff, never yourself (same user or email).
-- **Refer & earn** (dashboard): link and code with copy and share, clicks, sign-ups, video submissions. Money figures show zero until Phase B.
-- **/partners** (noindex, not in menus or sitemap): explanation and application form; log in or sign up first.
-- **/partners/dashboard** for creators, outside the subscription paywall, including after the demo ends.
-- **/partners/terms:** "coming soon".
-- **Admin, Partners:** applications (Accept / Decline), partner list with stats, video review with note.
-- **Creator demo:** Accept grants Platinum for 60 days, once per email, no card, ending by itself. It is not counted as a subscription or revenue.
+## Paying subscribers: credit, not a later billing date
 
-## Phase B
+I recommend credit worth the months. Stripe takes it off the next bills, with no proration and the same billing date ([Stripe](https://docs.stripe.com/billing/customer/balance)).
 
-- **Daily job:** records commission from paid invoices, reverses refunded or disputed ones, clears after 30 days. Repeating it never duplicates.
-- **Creator Stripe connect** (Express, transfers only).
-- **Monthly payout** on the 1st at 09:00 UK: re-check refunds, then one transfer per partner with £20 or more cleared. Failures are recorded with the reason and retried next month.
-- **Screens:** earned, pending, cleared, paid, paying businesses, next payout date, history; admin commissions and payouts with totals.
+Pushing the billing date back would mark them as "on trial". The app would then show a free trial and charge booking fees at the trial rate.
 
-## Commission calculation
+- **Same tier, monthly:** exactly that many months free.
+- **Different tier:** the plan stays the same. The credit is the gift tier's monthly price times the months. For example, 3 months of Silver (£75) on Gold covers one bill and £16 of the next.
+- **Annual plan:** the same amount comes off the next yearly bill.
+- Credit also pays any booking costs on the same bill.
+- Partners earn only on money actually paid, so nothing on the credited part.
 
-- Monthly: 40% of the plan amount actually paid (after discounts), at most £40 per business per month, for 6 paid months. Mid-month upgrades share that month's cap.
-- Annual: min(40% of amount x 6/12, £240), once.
-- Monthly then annual within the 6 months: 40% of amount x remaining months/12, at most £40 x remaining months.
-- Refunded months do not use up one of the 6.
+## Problems in the app today that affect this
 
-## Choices I made (tell me to change any)
+1. Ending gifted access may not stick: the plan check can restore it within 30 days. Found by reading, not run. I fix it.
+2. The database limit of 5 codes a month would also hit buyers. Bought codes skip it; admin codes keep it.
+3. Codes are short with no attempt limit. Bought codes are longer and securely random.
+4. A gift holder who subscribes is charged at once and loses the remaining time. **Addition:** date the first bill to the gift's end.
+5. Stripe payment notifications are unconfirmed, so payment is also checked when the buyer returns and when the card opens.
+6. Subscription-style payments are real money even in preview. I test with mocked data only.
 
-1. Creators are UK only at launch. Paying a transfers-only account abroad may need extra Stripe approval ([Stripe](https://support.stripe.com/questions/pay-out-to-connected-accounts-in-other-countries)). Non-UK business accounts get a test first.
-2. Any refund, even partial, reverses that commission. Refunds after 30 days are not clawed back.
-3. A business whose plan lapses still earns on earlier referrals.
-4. Switching the programme off stops new clicks and claims; money already owed is still processed.
-5. Deleting an account keeps money records; unpaid commission of a deleted partner is not paid.
+## Wording changes
+
+| Where | Replacement |
+|---|---|
+| `Pricing.tsx:77` | Delete "Gift codes for clients & partners" |
+| `TierComparison.tsx:31` | "Buy gift months", ticked for all three tiers |
+| `tierLimits.ts` | Remove the `giftCodes` feature (no tier gating) |
+| `tierError.ts` | Remove the gift message. Admin page says "Up to 5 free codes can be created per month." |
+| `niches.ts:119` | "Client portal": "Clients cancel or reschedule themselves from a secure link." |
+| `niches.ts:282` | "Easy rebooking": "Clients can rebook their next treatment from their bookings page." |
+| `niches.ts:294` | "Can clients pay when they book?": "They save their card when booking. The deposit or full price is taken when you confirm." |
+| `niches.ts:366` | "Client portal": "Clients cancel or reschedule themselves from a secure link." |
+| `niches.ts:447` | "Client portal": "Students cancel or reschedule themselves from a secure link." |
+| `IndustrySections.tsx:61` (same false claim) | "Let students book the times you're free, without the back-and-forth." |
+| `IndustrySections.tsx:64` | "Automatic email reminders before every lesson" |
+| Redeem box | "Enter your code to add your gift months." |
 
 ## Technical details
 
-### Tables (RLS on all; the browser never writes money, status or referrals)
+- `gift_codes` gains: months (default 1), checkout session id (unique), payment intent, amount, environment, expiry, refunded time, applied as (access or credit), gift end. Browser access rules are unchanged.
+- `redeem_gift_code` honours months, expiry and refunds. The monthly-limit trigger skips bought codes.
+- `_shared/gift-packs.ts`: the one config, priced from the monthly amounts in `plan-prices.ts`.
+- One new function, `gift-pack`: buy (mode payment, card only, existing Stripe helper), confirm, redeem, admin refund.
+- Fulfilment is idempotent on the session id. Refunds lock the code first and use a Stripe idempotency key. Credit uses one key per code.
+- Small edits: `stripe-connect-webhook`, `check-subscription`, `cancel-subscription`, `create-checkout`, `GiftCodesCard.tsx`, `GiftCodeRedeem.tsx`, `AdminGiftCodes.tsx`, `Dashboard.tsx`.
+- Tests: pack prices, expiry, 14-day refunds, redemption rules, credit amounts, one code per payment.
 
-| Table | Holds | Access |
-|---|---|---|
-| `partner_settings` | `live` | admin; public reads through `partner_programme_live()` |
-| `partners` | user, kind, code, status, application fields, `demo_ends_at`, creator Stripe account | own and admin read |
-| `partner_demo_grants` | email hash (survives account deletion) | server only |
-| `partner_click_days` | partner, day, clicks | server only |
-| `partner_referrals` | partner, referred user (unique), source, Stripe customer | admin read; partners get totals only via `partner_stats()` |
-| `partner_videos` | URL, platform, status, admin note | own read and insert (waiting only); admin read and update |
-| `partner_commissions` (B) | unique invoice id, base, amount, months, status, clears_at | admin read |
-| `partner_payouts` (B) | unique partner + month, amount, transfer id, status, error | own and admin read |
+## Estimate
 
-### Functions and jobs
-
-| Name | Phase | Purpose |
-|---|---|---|
-| `partner-click` | A | public, rate limited, counts a click |
-| `partner-claim` | A | signed in; all eligibility checks |
-| `partner-apply` | A | application, and a business's own code |
-| `partner-admin` | A | admin only: accept, decline, demo, video review |
-| `partner-connect` | B | creator onboarding link and status |
-| `partner-commissions` | B | daily scheduled job |
-| `partner-payouts` | B | scheduled 08:00 and 09:00 UTC on the 1st; runs only when it is 09:00 in London |
-
-- Jobs use Lovable Cloud's managed scheduled-job authentication.
-- Config: one pure file, `_shared/partner-config.ts` (40%, 6 months, £40, £240, 30 days, £20, 60 demo days, 30 attribution days). Maths in `_shared/partner-rules.ts`.
-- Demo: `get_active_tier` and `booking_fee_tier` fall back to `demo_ends_at`; `check-subscription` returns Platinum with status `demo` without writing a subscribed record; the widget dialog reads the same answer; no cancel or manage buttons in demo.
-- Step 0: `create-checkout` eligibility. Phase A also touches `delete-account`, `routeAfterAuth`, `RequireSubscription`, `Auth`, the cookie banner, light-theme route lists (including `index.html`) and admin tabs.
-- Commission job uses live Stripe, scans recent paid invoices, maps them by the subscription's `user_id`, and re-checks self-referral by Stripe customer.
-- Payouts: rows are reserved before the transfer; the unique partner + month row and idempotency key `partner-payout-{partner}-{YYYY-MM}` guard duplicates. After an unclear failure, the transfer is looked up before anything is released.
-
-### Tests
-
-- A: eligibility and self-referral, code and last-click rules, 30-day expiry, demo once and expiry.
-- B: every plan price, both caps, 6-month limit, annual, plan switches, discounts, booking-cost lines, trial zero, reversal, 30-day clearing, £20 carry-over, one payout per month.
-- Screens checked with mocked data only; no accounts or rows created.
-
-## Estimated credits
-
-- Step 0: about 1.
-- Phase A: 25 to 35.
-- Phase B: 18 to 25.
-
-These are rough, based on earlier work in this chat (one new table with screens cost about 6.5). Commit only; nothing is published until you say.
-
-## Optional ideas (not included)
-
-- Email yourself when a creator applies or submits a video, and email creators the decision.
-- The current cookie banner does not control visit analytics; I can connect it separately.
+About 15 to 20 credits. Commit only, no publishing.
