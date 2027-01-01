@@ -1,3 +1,4 @@
+import { useSubscription } from "@/hooks/useSubscription";
 import { publicOrigin } from "@/lib/publicUrl";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -14,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 type Props = { userId: string; trigger: React.ReactNode };
 
 const EmbedWidgetDialog = ({ userId, trigger }: Props) => {
+  const { tier: planTier } = useSubscription();
   const { toast } = useToast();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -59,19 +61,8 @@ const EmbedWidgetDialog = ({ userId, trigger }: Props) => {
     (async () => {
       setUsageLoading(true);
       try {
-        const { data: sub } = await supabase
-          .from("subscriptions")
-          .select("tier, subscribed, current_period_end")
-          .eq("user_id", userId)
-          .eq("subscribed", true)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        const activeTier =
-          sub &&
-          (sub.current_period_end == null || new Date(sub.current_period_end) > new Date())
-            ? ((sub.tier as Tier) ?? null)
-            : null;
+        // Same answer as the rest of the dashboard (covers the creator demo).
+        const activeTier = planTier;
         if (cancelled) return;
         setTier(activeTier);
         if (!activeTier) {
@@ -99,7 +90,7 @@ const EmbedWidgetDialog = ({ userId, trigger }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [open, userId, aiResult]);
+  }, [open, userId, aiResult, planTier]);
 
   const overLimit = !!nextAvailableAt && nextAvailableAt > new Date();
   const formatNext = (d: Date) =>

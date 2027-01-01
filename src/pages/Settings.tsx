@@ -108,7 +108,7 @@ const Settings = () => {
     if (options.title === "Settings saved") setLoadedForm(structuredClone(form));
     return showToast(options);
   };
-  const { tier } = useSubscription();
+  const { tier, isDemo } = useSubscription();
   const canBrand = tier ? TIER_LIMITS[tier].customBranding : false;
   const canReviews = tier ? TIER_LIMITS[tier].reviews : false;
   const canWaitlist = tier ? TIER_LIMITS[tier].waitlist : false;
@@ -794,7 +794,7 @@ const Settings = () => {
             <CardDescription>Account-level actions.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <DangerRow icon={<XCircle size={16} />} title="Cancel subscription" hint="Instantly ends your plan and removes access. You won't be eligible for the free trial again." action={<CancelSubscriptionDialog />} />
+            {!isDemo && <DangerRow icon={<XCircle size={16} />} title="Cancel subscription" hint="Instantly ends your plan and removes access. You won't be eligible for the free trial again." action={<CancelSubscriptionDialog />} />}
             <DangerRow icon={<Trash2 size={16} />} title="Delete account" hint="Permanently delete your account and all business data. This cannot be undone." action={<DeleteAccountDialog />} />
           </CardContent>
         </Card>

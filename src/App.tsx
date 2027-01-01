@@ -15,6 +15,8 @@ import { LocaleProvider } from "./contexts/LocaleContext.tsx";
 import CookieBanner from "./components/CookieBanner.tsx";
 import ScrollToTop from "./components/ScrollToTop.tsx";
 import ThemeScope from "./components/ThemeScope.tsx";
+import PartnerGate from "./components/partner/PartnerGate.tsx";
+import ReferralTracker from "./components/partner/ReferralTracker.tsx";
 
 const Pricing = lazy(() => import("./pages/Pricing.tsx"));
 const Privacy = lazy(() => import("./pages/Privacy.tsx"));
@@ -67,6 +69,13 @@ const AdminGiftCodes = lazy(() => import("./pages/admin/AdminGiftCodes.tsx"));
 const AdminBookings = lazy(() => import("./pages/admin/AdminBookings.tsx"));
 const AdminSubscriptions = lazy(() => import("./pages/admin/AdminSubscriptions.tsx"));
 
+const Partners = lazy(() => import("./pages/Partners.tsx"));
+const PartnersTerms = lazy(() => import("./pages/PartnersTerms.tsx"));
+const PartnerDashboard = lazy(() => import("./pages/PartnerDashboard.tsx"));
+const ReferPage = lazy(() => import("./pages/dashboard/ReferPage.tsx"));
+const AdminPartners = lazy(() => import("./pages/admin/AdminPartners.tsx"));
+const PartnerAdminGuard = lazy(() => import("./components/admin/PartnerAdminGuard.tsx"));
+
 const NicheLanding = lazy(() => import("./pages/NicheLanding.tsx"));
 const NoShowCalculator = lazy(() => import("./pages/NoShowCalculator.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
@@ -106,6 +115,7 @@ const App = () => (
       <BrowserRouter>
         <ScrollToTop />
         <ThemeScope />
+        <ReferralTracker />
         <ErrorBoundary>
         <Suspense fallback={<PageFallback />}>
         <Routes>
@@ -123,6 +133,9 @@ const App = () => (
           <Route path="/guides/:slug" element={<GuideDetail />} />
           <Route path="/for/:slug" element={<NicheLanding />} />
           <Route path="/tools/no-show-calculator" element={<NoShowCalculator />} />
+          <Route path="/partners" element={<PartnerGate fallback={<NotFound />}><Partners /></PartnerGate>} />
+          <Route path="/partners/terms" element={<PartnerGate fallback={<NotFound />}><PartnersTerms /></PartnerGate>} />
+          <Route path="/partners/dashboard" element={<PartnerGate fallback={<NotFound />}><PartnerDashboard /></PartnerGate>} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -154,6 +167,8 @@ const App = () => (
             <Route path="/dashboard/campaigns" element={<CampaignsPage />} />
 
 
+            <Route path="/dashboard/refer" element={<PartnerGate fallback={<NotFound />}><ReferPage /></PartnerGate>} />
+
             <Route path="/settings" element={<Settings />} />
             <Route path="/payments" element={<Payments />} />
             <Route path="/payments/return" element={<PaymentsReturn />} />
@@ -166,6 +181,8 @@ const App = () => (
           <Route path="/admin/subscriptions" element={<AdminGuard><AdminLayout><AdminSubscriptions /></AdminLayout></AdminGuard>} />
           <Route path="/admin/inbox" element={<AdminGuard><AdminLayout><AdminInbox /></AdminLayout></AdminGuard>} />
           <Route path="/admin/gift-codes" element={<AdminGuard><AdminLayout><AdminGiftCodes /></AdminLayout></AdminGuard>} />
+
+          <Route path="/admin/partners" element={<PartnerAdminGuard><AdminPartners /></PartnerAdminGuard>} />
 
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

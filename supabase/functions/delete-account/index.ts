@@ -75,6 +75,16 @@ serve(async (req) => {
       console.error("[delete-account] stripe cancel failed", stripeErr);
     }
 
+    // Partner programme: keep referral (money) records and the one-demo record,
+    // remove personal application details and videos.
+    const { error: videoErr } = await admin.from("partner_videos").delete().eq("user_id", user.id);
+    if (videoErr) console.error("[delete-account] failed clearing partner_videos", videoErr.message);
+    const { error: partnerErr } = await admin.from("partners").update({
+      status: "closed", tiktok: null, instagram: null, youtube: null,
+      follower_count: null, niche: null, note: null, demo_ends_at: null,
+    }).eq("user_id", user.id);
+    if (partnerErr) console.error("[delete-account] failed closing partner", partnerErr.message);
+
     // Delete owned data, children before parents.
     const childTables = [
       "reviews",

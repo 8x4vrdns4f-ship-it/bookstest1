@@ -5,12 +5,13 @@ export const LIGHT_ROUTE_PATTERNS = [
   "/", "/pricing", "/privacy", "/terms", "/security", "/about", "/contact", "/cookies",
   "/guides", "/guides/:slug", "/for/:slug", "/tools/no-show-calculator",
   "/auth", "/verify-email", "/reset-password", "/pending-approval", "/join",
+  "/partners", "/partners/terms",
 ];
 
 /** Logged-in app and client pages: light, but without the public-site phone rules. */
 export const LIGHT_APP_ROUTE_PATTERNS = [
   "/dashboard/*", "/settings", "/payments/*", "/onboarding", "/employee-dashboard", "/admin/*",
-  "/booking/manage/:token", "/my-bookings/*", "/review/:token",
+  "/booking/manage/:token", "/my-bookings/*", "/review/:token", "/partners/dashboard",
 ];
 
 /** Stay dark: booking widget (business picks its colours), kiosk, OAuth consent. */

@@ -15,6 +15,10 @@ export async function expectedBookingFeeMinor(admin: Admin, userId: string): Pro
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (!data) {
+    const { data: demo } = await admin.rpc("is_demo_account", { _user_id: userId });
+    if (demo === true) return bookingFeeTerms("platinum", "active").feeMinor;
+  }
   return bookingFeeTerms(data?.tier ?? null, data?.status ?? null).feeMinor;
 }
 

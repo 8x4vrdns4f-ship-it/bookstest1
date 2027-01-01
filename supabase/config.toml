@@ -43,3 +43,15 @@ project_id = "rehafgjaqbdeuatnfiyk"
 
 [functions.collect-ledger-balances]
   verify_jwt = false
+
+[functions.partner-click]
+  verify_jwt = false
+
+[functions.partner-claim]
+  verify_jwt = false
+
+[functions.partner-apply]
+  verify_jwt = false
+
+[functions.partner-admin]
+  verify_jwt = false

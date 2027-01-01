@@ -7,7 +7,7 @@ describe("isLightPath", () => {
   });
   it("the 404 page is light", () => expect(isLightPath("/nope/at/all")).toBe(true));
   it("app and client pages are light but not public", () => {
-    for (const p of ["/dashboard", "/dashboard/insights", "/settings", "/payments", "/payments/return", "/onboarding", "/employee-dashboard", "/admin", "/admin/inbox", "/booking/manage/t", "/my-bookings", "/my-bookings/verify", "/review/t"]) {
+    for (const p of ["/dashboard", "/dashboard/insights", "/settings", "/payments", "/payments/return", "/onboarding", "/employee-dashboard", "/admin", "/admin/inbox", "/booking/manage/t", "/my-bookings", "/my-bookings/verify", "/review/t", "/partners/dashboard", "/admin/partners", "/dashboard/refer"]) {
       expect(isLightPath(p)).toBe(true);
       expect(isPublicPath(p)).toBe(false);
     }

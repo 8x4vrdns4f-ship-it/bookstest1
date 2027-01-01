@@ -12,7 +12,7 @@ function daysUntil(iso: string | null): number | null {
 }
 
 const SubscriptionWidget = () => {
-  const { tier, isActive, isTrialing, trialEnd, currentPeriodEnd, loading } = useSubscription();
+  const { tier, isActive, isTrialing, isDemo, trialEnd, currentPeriodEnd, loading } = useSubscription();
 
   if (loading) return null;
   if (!isActive) {
@@ -31,6 +31,23 @@ const SubscriptionWidget = () => {
       >
   
       </SectionCard>
+    );
+  }
+
+  if (isDemo) {
+    const left = daysUntil(currentPeriodEnd);
+    return (
+      <SectionCard
+        className="mb-6"
+        icon={<Clock size={18} />}
+        title="Platinum free demo"
+        description={`Ends by itself in ${left ?? "—"} day${left === 1 ? "" : "s"}. No card needed.`}
+        actions={
+          <Button asChild size="sm" variant="outline">
+            <Link to="/pricing">View plans</Link>
+          </Button>
+        }
+      />
     );
   }
 

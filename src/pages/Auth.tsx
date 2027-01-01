@@ -13,6 +13,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { getDashboardRoute } from "@/lib/routeAfterAuth";
+import { usePartnerLive, useReferral } from "@/hooks/usePartner";
+import { currentReferral, referralQuery, rememberReferral } from "@/lib/referral";
+import { normaliseCode } from "../../supabase/functions/_shared/partner-rules";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -68,8 +71,12 @@ const Auth = () => {
     setLoading(true);
     sessionStorage.setItem("booksuite.googleAuth", "1");
     if (nextPath) sessionStorage.setItem("booksuite.authNext", nextPath);
+    const typed = typedReferral();
+    if (typed) rememberReferral(typed);
+    // The code rides in the return address, so nothing is stored for it.
+    const query = partnerLive ? referralQuery() : "";
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/auth`,
+      redirect_uri: `${window.location.origin}/auth${query ? `?${query}` : ""}`,
       extraParams: { prompt: "select_account" },
     });
     if (result.error) {
@@ -92,8 +99,25 @@ const Auth = () => {
 
   const signupForm = useForm<SignupForm>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { displayName: "", email: "", password: "" },
+    defaultValues: { displayName: "", email: "", password: "", referralCode: "" },
   });
+
+  const { data: partnerLive } = usePartnerLive();
+  const referral = useReferral().current;
+  useEffect(() => {
+    if (partnerLive && referral && !isLogin && !signupForm.getValues("referralCode")) {
+      signupForm.setValue("referralCode", referral.code);
+    }
+  }, [partnerLive, referral?.code, isLogin, signupForm]);
+
+  /** The code in the sign-up box; an untouched link code keeps its click time. */
+  const typedReferral = () => {
+    if (!partnerLive || isLogin) return null;
+    const code = normaliseCode(signupForm.getValues("referralCode"));
+    if (!code) return null;
+    const known = currentReferral();
+    return known?.code === code ? known : { code, at: Date.now(), source: "code" as const };
+  };
 
   
 
@@ -144,11 +168,16 @@ const Auth = () => {
       }
     } else {
       const v = values as SignupForm;
+      const typed = typedReferral();
       const { error } = await supabase.auth.signUp({
         email: v.email,
         password: v.password,
         options: {
-          data: { display_name: v.displayName },
+          data: {
+            display_name: v.displayName,
+            // Saved on the account so verifying on another device still counts.
+            ...(typed ? { referral_code: typed.code, referral_at: typed.at, referral_source: typed.source } : {}),
+          },
           emailRedirectTo: `${publicOrigin()}/verify-email${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`,
         },
       });
@@ -345,6 +374,26 @@ const Auth = () => {
                       </FormItem>
                     )}
                   />
+                  {partnerLive && (
+                    <FormField
+                      control={signupForm.control}
+                      name="referralCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Referral code (optional)</FormLabel>
+                          <FormControl>
+                            <Input
+                              autoComplete="off"
+                              maxLength={12}
+                              {...field}
+                              className="bg-secondary border-border text-foreground uppercase placeholder:text-muted-foreground"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                   <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">
                     {loading ? "Please wait..." : "Sign Up"}
                   </Button>

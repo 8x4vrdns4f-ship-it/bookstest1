@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { partnerHome } from "@/lib/partnerHome";
 
 /**
  * Returns the right post-login route for the current signed-in user.
@@ -48,6 +49,18 @@ export const getDashboardRoute = async (): Promise<string> => {
     return "/employee-dashboard";
   }
 
+
+  // Creators and partner managers without a plan of their own.
+  const { data: plan } = await supabase
+    .from("subscriptions")
+    .select("subscribed, current_period_end")
+    .eq("user_id", uid)
+    .maybeSingle();
+  const hasPlan = !!plan?.subscribed && (!plan.current_period_end || new Date(plan.current_period_end) > new Date());
+  if (!hasPlan) {
+    const home = await partnerHome(uid);
+    if (home) return home;
+  }
 
   // Business owner?
   const { data: biz } = await supabase

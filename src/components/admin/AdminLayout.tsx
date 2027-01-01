@@ -10,9 +10,10 @@ const tabs = [
   { to: "/admin/subscriptions", label: "Subscriptions" },
   { to: "/admin/inbox", label: "Inbox" },
   { to: "/admin/gift-codes", label: "Gift codes" },
+  { to: "/admin/partners", label: "Partners" },
 ];
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({ children, partnersOnly = false }: { children: React.ReactNode; partnersOnly?: boolean }) {
   const navigate = useNavigate();
 
   return (
@@ -32,7 +33,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             Admin
           </span>
           <nav className="ml-auto flex items-center gap-1 overflow-x-auto">
-            {tabs.map((t) => (
+            {tabs.filter((t) => !partnersOnly || t.to === "/admin/partners").map((t) => (
               <NavLink
                 key={t.to}
                 to={t.to}

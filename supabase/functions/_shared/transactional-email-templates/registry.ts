@@ -40,6 +40,8 @@ import { template as refundFailedOwner } from './refund-failed-owner.tsx'
 import { template as disputeOpenedOwner } from './dispute-opened-owner.tsx'
 import { template as disputeClosedOwner } from './dispute-closed-owner.tsx'
 import { template as bookingCancelledOwner } from './booking-cancelled-owner.tsx'
+import { template as partnerAccepted } from './partner-accepted.tsx'
+import { template as partnerDeclined } from './partner-declined.tsx'
 
 
 
@@ -75,5 +77,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'rebooking-reminder': rebookingReminder,
   'campaign-email': campaignEmail,
   'client-portal-link': clientPortalLink,
+  'partner-accepted': partnerAccepted,
+  'partner-declined': partnerDeclined,
 }
 

@@ -9,6 +9,7 @@ const corsHeaders = {
 };
 
 import { tierForPrice } from "../_shared/plan-prices.ts";
+import { demoActive } from "../_shared/partner-rules.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -173,6 +174,18 @@ serve(async (req) => {
         ],
         idempotencyKey: `sub-active-${user.id}-${periodEnd ?? "none"}`,
       });
+    }
+
+    // Creator demo: Platinum access without a subscribed record, so it is never
+    // counted as a subscription or revenue.
+    if (!subscribed) {
+      const { data: partner } = await admin
+        .from("partners").select("demo_ends_at").eq("user_id", user.id).maybeSingle();
+      if (demoActive(partner?.demo_ends_at)) {
+        return new Response(JSON.stringify({
+          subscribed: true, tier: "platinum", current_period_end: partner!.demo_ends_at, status: "demo", trial_end: null,
+        }), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 });
+      }
     }
 
     return new Response(JSON.stringify({ subscribed, tier, current_period_end: periodEnd, status, trial_end: trialEnd }), {

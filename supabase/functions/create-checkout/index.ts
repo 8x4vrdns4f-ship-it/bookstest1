@@ -8,6 +8,7 @@ const corsHeaders = {
 };
 
 import { planLookupKey } from "../_shared/plan-prices.ts";
+import { hasEarlierSubscription } from "../_shared/subscription-history.ts";
 
 const TRIAL_DAYS = 30;
 
@@ -41,31 +42,13 @@ serve(async (req) => {
     const stripe = createStripeClient(env);
     const priceId = await resolvePriceIdByLookupKey(stripe, lookupKey);
 
-    let eligibleForTrial = wantsTrial;
-    if (wantsTrial) {
-      const { data: priorRows } = await admin
-        .from("subscriptions")
-        .select("id, canceled_at")
-        .eq("user_id", user.id)
-        .limit(1);
-      if (priorRows && priorRows.length > 0) eligibleForTrial = false;
+    // Only a real earlier subscription or gift rules out the trial.
+    if (wantsTrial && await hasEarlierSubscription(admin, stripe, { userId: user.id, email: user.email })) {
+      throw new Error("You're not eligible for a free trial. You can still subscribe at the regular price.");
     }
 
     const existing = await stripe.customers.list({ email: user.email, limit: 1 });
     let customerId = existing.data[0]?.id;
-
-    if (wantsTrial && eligibleForTrial && customerId) {
-      const allSubs = await stripe.subscriptions.list({
-        customer: customerId,
-        status: "all",
-        limit: 1,
-      });
-      if (allSubs.data.length > 0) eligibleForTrial = false;
-    }
-
-    if (wantsTrial && !eligibleForTrial) {
-      throw new Error("You're not eligible for a free trial. You can still subscribe at the regular price.");
-    }
 
     if (!customerId) {
       const created = await stripe.customers.create({

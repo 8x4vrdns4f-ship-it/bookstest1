@@ -3,6 +3,10 @@ import PageHeader from "@/components/landing/ui/PageHeader";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { usePartnerVisible } from "@/hooks/usePartner";
+import { forgetReferral } from "@/lib/referral";
 
 const rows = [
   {
@@ -31,7 +35,16 @@ const rows = [
   },
 ];
 
-const Cookies = () => (
+const referralRow = {
+  name: "Referral",
+  type: "Optional",
+  purpose: "Remembers who referred you, so they can be credited if you sign up. Saved only if you accept.",
+  duration: "30 days",
+};
+
+const Cookies = () => {
+  const { visible: partners } = usePartnerVisible();
+  return (
   <div className="min-h-screen bg-background flex flex-col">
     <SEO
       title="Cookie Policy — BookSuite"
@@ -51,8 +64,9 @@ const Cookies = () => (
           you agree — understand how the site is used.
         </p>
         <p>
-          We do not use advertising cookies and we do not sell any data collected through
-          cookies.
+          {partners
+            ? "The only marketing record we keep on your device is the optional referral below, and only if you accept. We do not sell any data collected through cookies."
+            : "We do not use advertising cookies and we do not sell any data collected through cookies."}
         </p>
       </section>
 
@@ -68,7 +82,7 @@ const Cookies = () => (
             </tr>
           </thead>
           <tbody className="text-muted-foreground">
-            {rows.map((r) => (
+            {(partners ? [...rows, referralRow] : rows).map((r) => (
               <tr key={r.name} className="border-t border-border align-top">
                 <td className="p-3 text-foreground font-medium whitespace-nowrap">{r.name}</td>
                 <td className="p-3 whitespace-nowrap">{r.type}</td>
@@ -90,6 +104,15 @@ const Cookies = () => (
             will stop sign-in and payments from working.
           </p>
         </div>
+        {partners && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2 text-foreground">Referrals</h2>
+            <p className="mb-3">If someone's link brought you here and you accepted, you can remove that record from this device.</p>
+            <Button variant="outline" className="min-h-11" onClick={() => { forgetReferral(); toast.success("Referral forgotten"); }}>
+              Forget my referral
+            </Button>
+          </div>
+        )}
         <div>
           <h2 className="text-xl font-semibold mb-2 text-foreground">Related policies</h2>
           <p>
@@ -115,6 +138,7 @@ const Cookies = () => (
 
     <Footer />
   </div>
-);
+  );
+};
 
 export default Cookies;

@@ -1275,6 +1275,222 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_click_days: {
+        Row: {
+          clicks: number
+          day: string
+          partner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          clicks?: number
+          day: string
+          partner_id: string
+        }
+        Update: {
+          clicks?: number
+          day?: string
+          partner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_click_days_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_demo_grants: {
+        Row: {
+          email_hash: string
+          ends_at: string
+          granted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email_hash: string
+          ends_at: string
+          granted_at?: string
+          user_id: string
+        }
+        Update: {
+          email_hash?: string
+          ends_at?: string
+          granted_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      partner_referrals: {
+        Row: {
+          claimed_at: string
+          id: string
+          partner_id: string
+          referred_user_id: string
+          source: string
+          stripe_customer_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          id?: string
+          partner_id: string
+          referred_user_id: string
+          source: string
+          stripe_customer_id?: string | null
+        }
+        Update: {
+          claimed_at?: string
+          id?: string
+          partner_id?: string
+          referred_user_id?: string
+          source?: string
+          stripe_customer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_referrals_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_settings: {
+        Row: {
+          id: boolean
+          live: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          live?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          live?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      partner_videos: {
+        Row: {
+          admin_note: string | null
+          created_at: string
+          id: string
+          partner_id: string
+          platform: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          created_at?: string
+          id?: string
+          partner_id: string
+          platform: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string
+          id?: string
+          partner_id?: string
+          platform?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_videos_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partners: {
+        Row: {
+          applied_at: string | null
+          code: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          demo_ends_at: string | null
+          follower_count: number | null
+          id: string
+          instagram: string | null
+          kind: string
+          niche: string | null
+          note: string | null
+          status: string
+          tiktok: string | null
+          updated_at: string
+          user_id: string
+          youtube: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string | null
+          code: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          demo_ends_at?: string | null
+          follower_count?: number | null
+          id?: string
+          instagram?: string | null
+          kind: string
+          niche?: string | null
+          note?: string | null
+          status: string
+          tiktok?: string | null
+          updated_at?: string
+          user_id: string
+          youtube?: string | null
+        }
+        Update: {
+          applied_at?: string | null
+          code?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          demo_ends_at?: string | null
+          follower_count?: number | null
+          id?: string
+          instagram?: string | null
+          kind?: string
+          niche?: string | null
+          note?: string | null
+          status?: string
+          tiktok?: string | null
+          updated_at?: string
+          user_id?: string
+          youtube?: string | null
+        }
+        Relationships: []
+      }
       pending_bookings: {
         Row: {
           booking_date: string
@@ -2094,6 +2310,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_manage_partners: { Args: { _user_id: string }; Returns: boolean }
       check_in_by_code: {
         Args: { p_company_code: string; p_confirmation_code: string }
         Returns: {
@@ -2193,6 +2410,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      decide_partner_application: {
+        Args: {
+          _accept: boolean
+          _decided_by: string
+          _demo_days: number
+          _email_hash: string
+          _partner_id: string
+        }
+        Returns: string
+      }
       employee_available_at: {
         Args: {
           _date: string
@@ -2206,6 +2433,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: undefined
       }
+      find_user_id_by_email: { Args: { _email: string }; Returns: string }
       generate_booking_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2360,6 +2588,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_partner_click: { Args: { _code: string }; Returns: undefined }
+      is_demo_account: { Args: { _user_id: string }; Returns: boolean }
       join_waitlist: {
         Args: {
           p_client_email: string
@@ -2379,12 +2609,68 @@ export type Database = {
         Args: { _employee_id: string; _end: string; _start: string }
         Returns: number
       }
+      list_partner_managers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          user_id: string
+        }[]
+      }
       lookup_business_by_code: {
         Args: { p_code: string }
         Returns: {
           business_name: string
           company_code: string
           user_id: string
+        }[]
+      }
+      partner_admin_list: {
+        Args: { _limit?: number; _offset?: number; _status: string }
+        Returns: {
+          applied_at: string
+          clicks: number
+          code: string
+          created_at: string
+          demo_ends_at: string
+          display_name: string
+          email: string
+          follower_count: number
+          id: string
+          instagram: string
+          kind: string
+          niche: string
+          note: string
+          signups: number
+          status: string
+          tiktok: string
+          total_count: number
+          youtube: string
+        }[]
+      }
+      partner_admin_videos: {
+        Args: { _limit?: number; _offset?: number; _status?: string }
+        Returns: {
+          admin_note: string
+          code: string
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          platform: string
+          status: string
+          total_count: number
+          url: string
+        }[]
+      }
+      partner_programme_live: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      partner_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          clicks: number
+          signups: number
         }[]
       }
       redeem_gift_code: {
@@ -2448,7 +2734,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "partner_manager"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2576,7 +2862,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "partner_manager"],
     },
   },
 } as const

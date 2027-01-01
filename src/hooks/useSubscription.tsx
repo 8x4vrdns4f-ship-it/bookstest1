@@ -8,6 +8,8 @@ export interface SubscriptionState {
   isActive: boolean;
   isTrialing: boolean;
   isGift: boolean;
+  /** Free creator demo: Platinum access with no subscription behind it. */
+  isDemo: boolean;
   priceId: string | null;
   trialEnd: string | null;
   currentPeriodEnd: string | null;
@@ -23,6 +25,7 @@ function useSubscriptionState(): SubscriptionState {
   const [trialEnd, setTrialEnd] = useState<string | null>(null);
   const [isTrialing, setIsTrialing] = useState(false);
   const [priceId, setPriceId] = useState<string | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -46,6 +49,8 @@ function useSubscriptionState(): SubscriptionState {
         trialing = (fn as any).status === "trialing";
         resolvedPriceId = (fn as any).price_id ?? null;
       }
+      const demo = (fn as any)?.status === "demo";
+      setIsDemo(demo);
 
       // Always check DB row for gift/priceId info (edge function may not report it).
       const { data } = await supabase
@@ -64,7 +69,8 @@ function useSubscriptionState(): SubscriptionState {
         resolvedTier = stillValid && data?.tier ? (data.tier as Tier) : null;
         resolvedEnd = data?.current_period_end ?? null;
       }
-      if (!resolvedPriceId) resolvedPriceId = data?.price_id ?? null;
+      // A stale row from an old gift must not make a demo look like a gift.
+      if (!resolvedPriceId) resolvedPriceId = demo ? "demo" : data?.price_id ?? null;
 
       setTier(resolvedTier);
       setCurrentPeriodEnd(resolvedEnd);
@@ -86,6 +92,7 @@ function useSubscriptionState(): SubscriptionState {
     isActive: tier !== null,
     isTrialing,
     isGift,
+    isDemo,
     priceId,
     trialEnd,
     currentPeriodEnd,

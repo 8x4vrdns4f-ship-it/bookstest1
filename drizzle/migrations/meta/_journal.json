@@ -232,6 +232,20 @@
       "when": 1798814766940,
       "tag": "0032_remove_subscriber_gift_code_creation",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798815586482,
+      "tag": "0033_add_partner_manager_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798815634560,
+      "tag": "0034_add_partner_programme_phase_a",
+      "breakpoints": true
     }
   ]
 }

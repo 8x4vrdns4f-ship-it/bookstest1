@@ -12,6 +12,8 @@ import {
 
   CreditCard,
   Settings as SettingsIcon,
+  Gift,
+  Handshake,
 } from "lucide-react";
 import {
   Sidebar,
@@ -27,6 +29,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import BrandLogo from "@/components/BrandLogo";
+import { usePartnerVisible } from "@/hooks/usePartner";
 
 type NavItem = {
   title: string;
@@ -53,7 +56,8 @@ const accountItems: NavItem[] = [
   { title: "Settings", url: "/settings", icon: SettingsIcon },
 ];
 
-export default function DashboardSidebar() {
+export default function DashboardSidebar({ isOwner = false }: { isOwner?: boolean }) {
+  const partner = usePartnerVisible();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const { pathname } = useLocation();
@@ -110,7 +114,11 @@ export default function DashboardSidebar() {
             </SidebarGroupLabel>
           )}
           <SidebarGroupContent>
-            <SidebarMenu>{accountItems.map(renderItem)}</SidebarMenu>
+            <SidebarMenu>
+              {accountItems.map(renderItem)}
+              {isOwner && partner.visible && renderItem({ title: "Refer & earn", url: "/dashboard/refer", icon: Gift })}
+              {partner.isManager && renderItem({ title: "Partner admin", url: "/admin/partners", icon: Handshake })}
+            </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>

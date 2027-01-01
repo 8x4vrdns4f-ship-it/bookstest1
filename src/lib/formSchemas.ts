@@ -24,6 +24,7 @@ export const signupSchema = z.object({
   displayName: z.string().min(2, "Name must be at least 2 characters").max(100),
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
+  referralCode: z.string().trim().regex(/^([A-Za-z0-9]{4,12})?$/, "Codes are 4 to 12 letters and numbers").optional(),
 });
 
 export const resetPasswordSchema = z

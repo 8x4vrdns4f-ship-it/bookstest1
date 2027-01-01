@@ -2,22 +2,29 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Cookie } from "lucide-react";
+import { usePartnerLive, useReferral } from "@/hooks/usePartner";
+import { setReferralConsent } from "@/lib/referral";
 
 const KEY = "booksuite:cookie-consent";
 
 /** Marketing/legal pages only — never over the signed-in app or a customer's booking flow. */
 const HIDDEN_PREFIXES = [
   "/dashboard", "/settings", "/payments", "/employee-dashboard",
-  "/onboarding", "/kiosk", "/embed", "/book", "/booking", "/review",
+  "/onboarding", "/kiosk", "/embed", "/book", "/booking", "/review", "/partners/dashboard",
 ];
 
 const CookieBanner = () => {
   const { pathname } = useLocation();
-  const [visible, setVisible] = useState(false);
+  // undefined until read, so nothing flashes before we know the saved choice.
+  const [choice, setChoice] = useState<string | null | undefined>(undefined);
+  const referral = useReferral();
+  const { data: partnerLive } = usePartnerLive(!!referral.pending);
+  // Earlier answers didn't cover referrals: ask again, only on referral visits.
+  const askReferral = partnerLive === true && !!referral.pending && !referral.consent;
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(KEY)) setVisible(true);
+      setChoice(localStorage.getItem(KEY));
     } catch {
       /* storage unavailable */
     }
@@ -29,9 +36,11 @@ const CookieBanner = () => {
     } catch {
       /* storage unavailable */
     }
-    setVisible(false);
+    if (askReferral) setReferralConsent(value === "accepted");
+    setChoice(value);
   };
 
+  const visible = choice !== undefined && (!choice || askReferral);
   if (!visible) return null;
   if (HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return null;
 
@@ -47,6 +56,7 @@ const CookieBanner = () => {
           <Cookie size={15} className="shrink-0 text-primary" />
           <p className="min-w-0 flex-1 text-[12px] leading-snug text-muted-foreground">
             We use cookies to keep BookSuite working and improve it.{" "}
+            {askReferral && "Accept also remembers who referred you for 30 days. "}
             <Link to="/cookies" className="inline-flex min-h-11 items-center text-primary underline">Details</Link>
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
