@@ -1,0 +1,1 @@
+DROP POLICY "Subscribers can create gift codes" ON public.gift_codes;

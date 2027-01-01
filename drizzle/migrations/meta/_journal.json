@@ -225,6 +225,13 @@
       "when": 1798445569528,
       "tag": "0031_add_shift_types",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798814766940,
+      "tag": "0032_remove_subscriber_gift_code_creation",
+      "breakpoints": true
     }
   ]
 }
