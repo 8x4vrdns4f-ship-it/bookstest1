@@ -116,7 +116,7 @@ export const NICHES: Niche[] = [
       { title: "Easy rebooking", body: "Clients can rebook their next session from their bookings page in seconds." },
       { title: "Reminders", body: "Automatic reminder emails before every session." },
       { title: "Bookable spaces", body: "Manage studios, rooms or equipment as bookable resources." },
-      { title: "Gift codes", body: "Sell gift codes for sessions: great for birthdays and Christmas." },
+      { title: "Client portal", body: "Clients cancel or reschedule themselves from a secure link." },
       { title: "Calendar files", body: "Clients can add their session straight to their phone calendar." },
     ],
     exampleServices: [
@@ -279,7 +279,7 @@ export const NICHES: Niche[] = [
       { title: "Deposits or full payment", body: "Take a deposit or full payment so cancellations don't cost you." },
       { title: "Treatment rooms", body: "Set up rooms as bookable resources so they're never double-booked." },
       { title: "Reminders", body: "Clients get a reminder email before every treatment." },
-      { title: "Gift codes", body: "Sell gift codes: a popular present for massages and treatments." },
+      { title: "Easy rebooking", body: "Clients can rebook their next treatment from their bookings page." },
       { title: "Client portal", body: "Clients cancel or reschedule themselves from a secure link." },
       { title: "Booking notes", body: "Clients can mention injuries or preferences when they book." },
     ],
@@ -291,7 +291,7 @@ export const NICHES: Niche[] = [
     ],
     faqs: [
       { q: "Can I manage several treatment rooms?", a: "Yes. Add each room as a bookable resource and BookSuite keeps them from being double-booked." },
-      { q: "Can I sell gift vouchers?", a: "Yes. You can create gift codes that clients redeem when they book." },
+      { q: "Can clients pay when they book?", a: "They save their card when booking. The deposit or full price is taken when you confirm." },
       { q: "Can clients reschedule themselves?", a: "Yes. Clients get a secure link to cancel, reschedule or rebook." },
       { q: "Is there a free trial?", a: "Yes. Every plan starts with a 30-day free trial." },
     ],
@@ -363,7 +363,7 @@ export const NICHES: Niche[] = [
       { title: "Long sessions", body: "Set shoots from 30-minute headshots to full-day sessions." },
       { title: "Booking requests", body: "Review requests before you confirm a date." },
       { title: "Reminders", body: "Clients are reminded before their shoot." },
-      { title: "Gift codes", body: "Sell gift codes for portrait sessions and mini-shoots." },
+      { title: "Client portal", body: "Clients cancel or reschedule themselves from a secure link." },
     ],
     exampleServices: [
       { name: "Headshot session", duration: "30 min" },
@@ -444,7 +444,7 @@ export const NICHES: Niche[] = [
       { title: "Easy rebooking", body: "Students book their next lesson from their bookings page." },
       { title: "Reminders", body: "Automatic reminder emails before every lesson." },
       { title: "Your weekly hours", body: "Set your regular teaching pattern and block off days as needed." },
-      { title: "Gift codes", body: "Sell gift codes for lessons: great for birthdays." },
+      { title: "Client portal", body: "Students cancel or reschedule themselves from a secure link." },
       { title: "Calendar files", body: "Students add lessons straight to their phone calendar." },
     ],
     exampleServices: [

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Gift } from "lucide-react";
 import { toast } from "sonner";
+import { poundsExact } from "@/lib/partnerMoneyFormat";
 
 const GiftCodeRedeem = () => {
   const [code, setCode] = useState("");
@@ -25,23 +26,20 @@ const GiftCodeRedeem = () => {
         return;
       }
 
-      const { data, error } = await (supabase as any).rpc("redeem_gift_code", { p_code: trimmed });
-      if (error) {
-        const msg = error.message || "Could not redeem code";
-        if (msg.includes("INVALID_CODE")) toast.error("That gift code is not valid");
-        else if (msg.includes("ALREADY_USED")) toast.error("That code has already been redeemed");
-        else if (msg.includes("ACTIVE_SUBSCRIPTION") || msg.includes("ACTIVE_GIFT")) toast.error("You already have an active subscription");
-        else toast.error(msg);
+      const { data, error } = await supabase.functions.invoke("gift-pack", { body: { action: "redeem", code: trimmed } });
+      if (error || data?.error) {
+        toast.error(data?.error ?? "Could not redeem code. Please try again.");
         return;
       }
 
-      const row = Array.isArray(data) ? data[0] : data;
-      const tier = row?.out_tier ?? row?.tier;
       await Promise.allSettled([
         supabase.functions.invoke("check-subscription", { body: {} }),
         supabase.auth.refreshSession(),
       ]);
-      toast.success(`Gift redeemed! You now have 30 days of ${tier?.toUpperCase?.() ?? "full"} access.`);
+      const tier = String(data.tier).charAt(0).toUpperCase() + String(data.tier).slice(1);
+      toast.success(data.applied === "credit"
+        ? `Gift added as ${poundsExact(data.amountMinor)} credit. Your next bills use it first.`
+        : `Gift redeemed! You now have ${data.months === 1 ? "1 month" : `${data.months} months`} of ${tier}.`);
       navigate("/dashboard");
     } catch (e: any) {
       toast.error(e.message || "Could not redeem code");
@@ -60,7 +58,7 @@ const GiftCodeRedeem = () => {
       </CardHeader>
       <CardContent>
         <p className="text-sm text-muted-foreground mb-4">
-          Enter your code below to start your free 30-day subscription with full access.
+          Enter your code to add your gift months.
         </p>
         <div className="flex flex-col sm:flex-row gap-3">
           <Input
@@ -68,7 +66,7 @@ const GiftCodeRedeem = () => {
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             className="bg-background uppercase tracking-wider"
-            maxLength={20}
+            maxLength={40}
           />
           <Button
             onClick={handleRedeem}

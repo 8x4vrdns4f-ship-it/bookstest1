@@ -19,6 +19,7 @@ import UsageBanner from "@/components/dashboard/UsageBanner";
 import SubscriptionWidget from "@/components/dashboard/SubscriptionWidget";
 import LockedFeature from "@/components/LockedFeature";
 import JoinRequestsCard from "@/components/dashboard/JoinRequestsCard";
+import GiftCodesCard from "@/components/dashboard/GiftCodesCard";
 import OnboardingChecklist from "@/components/dashboard/OnboardingChecklist";
 import BookingLinkCard from "@/components/dashboard/BookingLinkCard";
 import ShareKitCard from "@/components/dashboard/ShareKitCard";
@@ -178,6 +179,7 @@ export default function Dashboard() {
                 {/* Zero state: no bookings and no clients at all */}
                 {!statsLoading && !hasAnyActivity && <BookingLinkCard userId={user.id} />}
                 <ShareKitCard userId={user.id} />
+                <GiftCodesCard />
                 <Card className="surface-card">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base font-semibold">Your team</CardTitle>

@@ -15,6 +15,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { confirmBookingFee } from "../_shared/tier-fees.ts";
 import { cancelPolicyLine } from "../_shared/refund-rules.ts";
 import { createStripeClient, type StripeEnv } from "../_shared/stripe.ts";
+import { fulfilGift } from "../_shared/gift-packs.ts";
+import { fulfilDeps, voidUnusedGift } from "../_shared/gift-deps.ts";
 import { notifyAdmin } from "../_shared/notify-admin.ts";
 import { addLedgerEntry } from "../_shared/ledger.ts";
 import { handleChargeRefunded, handleDisputeOpened, handleDisputeSettled, handleInvoicePaid, type PaymentDeps } from "../_shared/payment-events.ts";
@@ -391,13 +393,19 @@ Deno.serve(async (req) => {
   try {
     switch (event.type) {
       case "checkout.session.completed":
-        await handleCheckoutCompleted(admin, env, event.data.object);
+        if (event.data.object.metadata?.kind === "gift_pack") {
+          await fulfilGift(fulfilDeps(admin, createStripeClient(env), env), event.data.object);
+        } else {
+          await handleCheckoutCompleted(admin, env, event.data.object);
+        }
         break;
       case "charge.refunded":
+        await voidUnusedGift(admin, event.data.object.payment_intent);
         await handleChargeRefunded(makeDeps(admin, env), event.data.object);
         break;
       case "charge.dispute.created":
       case "charge.dispute.funds_withdrawn":
+        await voidUnusedGift(admin, event.data.object.payment_intent);
         await handleDisputeOpened(makeDeps(admin, env), event.data.object, event.type);
         break;
       case "charge.dispute.funds_reinstated":

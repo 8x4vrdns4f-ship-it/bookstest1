@@ -65,9 +65,18 @@ serve(async (req) => {
           externalId: (item.price as any).metadata?.lovable_external_id,
           subscriptionTier: live.metadata?.tier as string | undefined,
         });
-        periodEnd = new Date((live as any).current_period_end * 1000).toISOString();
+        // Current Stripe versions keep the period on the item, not the subscription.
+        const end = (item as any).current_period_end ?? (live as any).current_period_end;
+        periodEnd = end ? new Date(end * 1000).toISOString() : null;
         status = live.status;
         trialEnd = live.trial_end ? new Date(live.trial_end * 1000).toISOString() : null;
+        // Billing deferred behind bought gift months is not a free trial, and
+        // gives the gifted plan until those months end.
+        if (live.status === "trialing" && Number(live.metadata?.booksuite_gift_until ?? 0) * 1000 > Date.now()) {
+          status = "active";
+          trialEnd = null;
+          tier = tierForPrice({ subscriptionTier: live.metadata?.booksuite_gift_tier }) ?? tier;
+        }
       }
     }
 
@@ -80,9 +89,11 @@ serve(async (req) => {
 
     const { data: latestGift } = await admin
       .from("gift_codes")
-      .select("tier, redeemed_at")
+      .select("tier, redeemed_at, ends_at")
       .eq("redeemed_by", user.id)
       .not("redeemed_at", "is", null)
+      // Codes taken as Stripe credit give no access of their own.
+      .or("applied_as.is.null,applied_as.eq.access")
       .order("redeemed_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -92,9 +103,12 @@ serve(async (req) => {
       && prevSub.price_id.startsWith("gift_")
       && (!prevSub.current_period_end || new Date(prevSub.current_period_end) > now);
 
-    const redeemedGiftEnd = latestGift?.redeemed_at
-      ? new Date(new Date(latestGift.redeemed_at).getTime() + 30 * 24 * 60 * 60 * 1000)
-      : null;
+    // Codes redeemed before end dates were stored lasted 30 days.
+    const redeemedGiftEnd = latestGift?.ends_at
+      ? new Date(latestGift.ends_at)
+      : latestGift?.redeemed_at
+        ? new Date(new Date(latestGift.redeemed_at).getTime() + 30 * 24 * 60 * 60 * 1000)
+        : null;
     const redeemedGiftStillValid = !!latestGift?.tier && !!redeemedGiftEnd && redeemedGiftEnd > now;
 
     const preservedGiftTier = prevGiftStillValid ? prevSub?.tier : latestGift?.tier;

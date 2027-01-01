@@ -9,6 +9,7 @@ const corsHeaders = {
 
 import { planLookupKey } from "../_shared/plan-prices.ts";
 import { hasEarlierSubscription } from "../_shared/subscription-history.ts";
+import { subscribeDuringGift } from "../_shared/gift-packs.ts";
 
 const TRIAL_DAYS = 30;
 
@@ -47,6 +48,28 @@ serve(async (req) => {
       throw new Error("You're not eligible for a free trial. You can still subscribe at the regular price.");
     }
 
+    // Bought gift months still running: billing starts when they end.
+    const { data: gift, error: giftError } = await admin.from("gift_codes")
+      .select("tier, ends_at").eq("redeemed_by", user.id).eq("applied_as", "access")
+      .not("stripe_checkout_session_id", "is", null).gt("ends_at", new Date().toISOString())
+      .order("ends_at", { ascending: false }).limit(1).maybeSingle();
+    if (giftError) throw new Error(giftError.message);
+    let deferred: number | null = null;
+    if (gift) {
+      const result = subscribeDuringGift({
+        giftTier: gift.tier, giftEndsAt: new Date(gift.ends_at).getTime(), chosenTier: tier, now: Date.now(),
+      });
+      if (result.refuse) {
+        const until = new Date(gift.ends_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+        const name = gift.tier[0].toUpperCase() + gift.tier.slice(1);
+        // 200 so the Pricing page can show the reason.
+        return new Response(JSON.stringify({
+          error: `You have ${name} gift months until ${until}. Choose ${name} now and billing starts then, or change plan after that date.`,
+        }), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 });
+      }
+      deferred = result.trialEnd;
+    }
+
     const existing = await stripe.customers.list({ email: user.email, limit: 1 });
     let customerId = existing.data[0]?.id;
 
@@ -67,8 +90,11 @@ serve(async (req) => {
       success_url: `${origin}/dashboard?subscribed=1`,
       cancel_url: `${origin}/pricing`,
       subscription_data: {
-        metadata: { user_id: user.id, tier },
-        ...(wantsTrial ? { trial_period_days: TRIAL_DAYS } : {}),
+        metadata: {
+          user_id: user.id, tier,
+          ...(deferred ? { booksuite_gift_until: String(deferred), booksuite_gift_tier: gift!.tier } : {}),
+        },
+        ...(deferred ? { trial_end: deferred } : wantsTrial ? { trial_period_days: TRIAL_DAYS } : {}),
       },
     });
 

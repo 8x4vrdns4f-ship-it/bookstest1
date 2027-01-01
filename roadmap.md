@@ -35,3 +35,4 @@
 - [x] Partner programme Phase B: commission job, refund checks, creator Stripe connect, monthly payouts, admin money view; switch stays off.
 - [ ] Before the first payout (owner, in Stripe): keep a balance on the platform account and confirm transfers-only creator accounts are allowed; check the first real commission.
 - [ ] Partner terms and brief text (owner to send) before switching the programme on.
+- [x] Paid gift-month packs (buy, redeem, admin refund, wording); check-subscription reads the plan end date correctly.

@@ -58,10 +58,10 @@ const INDUSTRIES: Industry[] = [
     id: "coaches",
     label: "Tutors & Coaches",
     icon: GraduationCap,
-    pitch: "Let students book the times you're free, and fill gaps with gift codes.",
+    pitch: "Let students book the times you're free, without the back-and-forth.",
     benefits: [
       "Recurring availability and one-off overrides for holidays",
-      "Gift codes to fill your roster",
+      "Automatic email reminders before every lesson",
       "One link for your booking page. Share it anywhere",
     ],
   },

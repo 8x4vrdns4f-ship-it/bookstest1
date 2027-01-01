@@ -25,7 +25,6 @@ export interface TierConfig {
   smsReminders: boolean;
   dayMode: boolean;
   csvExport: boolean;
-  giftCodes: boolean;
   removeBranding: boolean;
   campaigns: boolean;
   promoCodes: boolean;
@@ -55,7 +54,6 @@ export const TIER_LIMITS: Record<Tier, TierConfig> = {
     smsReminders: false, // no SMS sending exists
     dayMode: false,
     csvExport: false,
-    giftCodes: false,
     removeBranding: false,
     campaigns: false,
     promoCodes: false,
@@ -83,7 +81,6 @@ export const TIER_LIMITS: Record<Tier, TierConfig> = {
     smsReminders: false, // no SMS sending exists
     dayMode: true,
     csvExport: false,
-    giftCodes: false,
     removeBranding: false,
     campaigns: true,
     promoCodes: true,
@@ -111,7 +108,6 @@ export const TIER_LIMITS: Record<Tier, TierConfig> = {
     smsReminders: false, // no SMS sending exists
     dayMode: true,
     csvExport: true,
-    giftCodes: true,
     removeBranding: true,
     campaigns: true,
     promoCodes: true,
@@ -130,7 +126,6 @@ export type TierFeature =
   | "smsReminders"
   | "dayMode"
   | "csvExport"
-  | "giftCodes"
   | "removeBranding"
   | "campaigns"
   | "promoCodes";
@@ -145,7 +140,6 @@ export const FEATURE_LABELS: Record<TierFeature, string> = {
   smsReminders: "SMS reminders",
   dayMode: "Day & rental bookings",
   csvExport: "CSV export",
-  giftCodes: "Gift codes",
   removeBranding: 'Remove "Powered by BookSuite"',
   campaigns: "Email campaigns",
   promoCodes: "Promo codes",
@@ -181,7 +175,6 @@ export const topLockedFeature = (tier: Tier | null): TierFeature | null => {
     "dayMode",
     "csvExport",
     "apiAccess",
-    "giftCodes",
     "removeBranding",
   ];
   return order.find((f) => !tierAllows(tier, f)) ?? null;

@@ -74,7 +74,6 @@ const Pricing = () => {
         t("pricing.f.unlimited_staff"),
         "Unlimited services & bookable resources",
         "Everything in Gold, plus CSV export",
-        "Gift codes for clients & partners",
         'No "Powered by BookSuite" on your widget',
         t("pricing.f.api"),
         t("pricing.f.advanced_analytics"),
@@ -98,6 +97,11 @@ const Pricing = () => {
       }
       const { data, error } = await supabase.functions.invoke("create-checkout", { body: { tier, mode, billing } });
       if (error) throw error;
+      if (data?.error) {
+        toast.error(data.error);
+        setLoading(null);
+        return;
+      }
       if (data?.url) window.location.assign(data.url);
       else throw new Error("No checkout URL returned");
     } catch (e) {

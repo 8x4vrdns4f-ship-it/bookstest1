@@ -1,172 +1,141 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, Gift } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Gift, Copy, Plus } from "lucide-react";
-import { toast } from "sonner";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SectionCard from "@/components/app/SectionCard";
-import EmptyState from "@/components/app/EmptyState";
-import { handleTierError } from "@/lib/tierError";
+import { useSubscription } from "@/hooks/useSubscription";
+import { poundsExact } from "@/lib/partnerMoneyFormat";
+import { GIFT_PACKS, giftStatus, packPriceMinor } from "../../../supabase/functions/_shared/gift-packs";
+import type { PlanTier } from "../../../supabase/functions/_shared/plan-prices";
 
-type GiftCodeRow = {
-  id: string;
-  code: string;
-  tier: string;
-  note: string | null;
-  redeemed_at: string | null;
-  redeemed_by: string | null;
-  created_at: string;
-};
+const TIERS: { value: PlanTier; label: string }[] = [
+  { value: "silver", label: "Silver" },
+  { value: "gold", label: "Gold" },
+  { value: "platinum", label: "Platinum" },
+];
+const monthsLabel = (n: number) => (n === 1 ? "1 month" : `${n} months`);
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-const GiftCodesCard = () => {
-  const [codes, setCodes] = useState<GiftCodeRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [tier, setTier] = useState<"silver" | "gold" | "platinum">("gold");
-  const [note, setNote] = useState("");
-  const [creating, setCreating] = useState(false);
+async function callGift(body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke("gift-pack", { body });
+  if (error || data?.error) throw new Error(data?.error ?? "Something went wrong. Please try again.");
+  return data;
+}
 
-  const load = async () => {
-    setLoading(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setLoading(false); return; }
-    const { data } = await (supabase as any)
-      .from("gift_codes")
-      .select("id, code, tier, note, redeemed_at, redeemed_by, created_at")
-      .eq("created_by", user.id)
-      .order("created_at", { ascending: false });
-    setCodes((data || []) as GiftCodeRow[]);
-    setLoading(false);
-  };
+function Card() {
+  const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const [tier, setTier] = useState<PlanTier>("gold");
+  const [months, setMonths] = useState("3");
+  const [leaving, setLeaving] = useState(false);
 
-  useEffect(() => { load(); }, []);
+  const codes = useQuery({
+    queryKey: ["gift-codes-own"],
+    queryFn: async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return [];
+      const { data, error } = await supabase.from("gift_codes")
+        .select("id, code, tier, months, created_at, redeemed_at, expires_at, refunded_at")
+        .eq("created_by", auth.user.id).order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data;
+    },
+  });
 
-  const handleCreate = async () => {
-    setCreating(true);
+  // Turns any paid checkout into its code, including the one just finished.
+  useEffect(() => {
+    const returned = params.get("gift") === "paid";
+    callGift({ action: "sync" })
+      .then(() => queryClient.invalidateQueries({ queryKey: ["gift-codes-own"] }))
+      .catch(() => { if (returned) toast.error("Your payment is being checked. Refresh in a minute to see your code."); });
+    if (returned) {
+      toast.success("Payment received. Your gift code is in Gift months.");
+      setParams((prev) => { const next = new URLSearchParams(prev); next.delete("gift"); return next; }, { replace: true });
+    }
+    // Once per visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const buy = useMutation({
+    mutationFn: () => callGift({ action: "buy", tier, months: Number(months) }),
+    onSuccess: (data) => { setLeaving(true); window.location.assign(data.url); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const copy = async (code: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: codeData, error: genErr } = await (supabase as any).rpc("generate_gift_code");
-      if (genErr) throw genErr;
-      const code = codeData as string;
-
-      const { error: insErr } = await (supabase as any).from("gift_codes").insert({
-        code,
-        tier,
-        note: note.trim() || null,
-        created_by: user.id,
-      });
-      if (insErr) throw insErr;
-
-      try { await navigator.clipboard.writeText(code); } catch {}
-      toast.success(`Code ${code} created & copied`, {
-        description: "Share it — the recipient gets 30 days of the selected tier.",
-      });
-      setNote("");
-      setDialogOpen(false);
-      await load();
-    } catch (e: any) {
-      if (!handleTierError(e)) {
-        toast.error(e.message || "Could not create code");
-      }
-    } finally {
-      setCreating(false);
+      await navigator.clipboard.writeText(code);
+      toast.success("Code copied");
+    } catch {
+      toast.error("Couldn't copy. Select the code and copy it instead.");
     }
   };
 
-  const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    toast.success("Copied to clipboard");
-  };
-
   return (
-    <SectionCard
-      className="mb-8"
-      icon={<Gift size={18} />}
-      title="Gift Codes"
-      description="Give someone 30 days of full access."
-      actions={
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" variant="premium" className="gap-2">
-              <Plus size={16} /> Generate code
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="bg-card border-border">
-            <DialogHeader>
-              <DialogTitle>Generate a gift code</DialogTitle>
-              <DialogDescription>
-                Requires an active plan. You can create up to 5 codes per month. Each unlocks 30 days of the selected tier.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div>
-                <Label>Tier</Label>
-                <Select value={tier} onValueChange={(v) => setTier(v as any)}>
-                  <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="silver">Silver</SelectItem>
-                    <SelectItem value="gold">Gold</SelectItem>
-                    <SelectItem value="platinum">Platinum</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Note (optional)</Label>
-                <Textarea
-                  placeholder="Who is this for?"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  className="bg-background"
-                  maxLength={200}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button onClick={handleCreate} disabled={creating} variant="premium">
-                {creating ? "Creating…" : "Create code"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      }
-    >
-      {loading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : codes.length === 0 ? (
-        <EmptyState
-          icon={<Gift size={20} />}
-          title="No gift codes yet"
-          description="Generate one to give someone 30 days of full BookSuite access."
-        />
-      ) : (
-        <div className="space-y-2">
-          {codes.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-secondary/40 border border-border hover:border-primary/30 transition-colors">
-              <div className="flex items-center gap-3 min-w-0">
-                <code className="font-mono text-sm text-foreground">{c.code}</code>
-                <Badge variant="outline" className="capitalize">{c.tier}</Badge>
-                {c.redeemed_at ? (
-                  <Badge className="bg-muted text-muted-foreground">Redeemed</Badge>
-                ) : (
-                  <Badge className="bg-primary/20 text-primary">Active</Badge>
-                )}
-                {c.note && <span className="text-xs text-muted-foreground truncate">{c.note}</span>}
-              </div>
-              <Button size="sm" variant="ghost" onClick={() => copyCode(c.code)} className="gap-1">
-                <Copy size={14} />
-              </Button>
-            </div>
-          ))}
+    <SectionCard icon={<Gift size={18} />} title="Gift months" description="Buy someone time on BookSuite. Codes last 12 months.">
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="gift-tier">Plan</Label>
+          <Select value={tier} onValueChange={(v) => setTier(v as PlanTier)}>
+            <SelectTrigger id="gift-tier" className="min-h-11"><SelectValue /></SelectTrigger>
+            <SelectContent>{TIERS.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+          </Select>
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="gift-pack">Length</Label>
+          <Select value={months} onValueChange={setMonths}>
+            <SelectTrigger id="gift-pack" className="min-h-11"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {GIFT_PACKS.map((p) => (
+                <SelectItem key={p.months} value={String(p.months)}>
+                  {monthsLabel(p.months)}: {poundsExact(packPriceMinor(tier, p.months))}{p.discountPercent ? ` (${p.discountPercent}% off)` : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button className="min-h-11 w-full" disabled={buy.isPending || leaving} onClick={() => buy.mutate()}>
+          {buy.isPending || leaving ? "Opening checkout…" : `Buy for ${poundsExact(packPriceMinor(tier, Number(months)))}`}
+        </Button>
+      </div>
+
+      {codes.isError && <p role="alert" className="mt-4 text-sm text-destructive">Couldn't load your codes.</p>}
+      {!!codes.data?.length && (
+        <ul className="mt-4 divide-y divide-border">
+          {codes.data.map((c) => {
+            const status = giftStatus(c);
+            return (
+              <li key={c.id} className="flex items-center justify-between gap-2 py-3">
+                <div className="min-w-0">
+                  <code className="break-all font-mono text-sm text-foreground">{c.code}</code>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <Badge variant="outline">{status}</Badge>
+                    <span>
+                      <span className="capitalize">{c.tier}</span>, {monthsLabel(c.months)}
+                      {status === "Active" && c.expires_at ? ` · use by ${day(c.expires_at)}` : ""}
+                    </span>
+                  </p>
+                </div>
+                <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={`Copy ${c.code}`} onClick={() => copy(c.code)}>
+                  <Copy size={14} />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </SectionCard>
   );
-};
+}
 
-export default GiftCodesCard;
+/** For any business on a plan; not shown during a creator demo. */
+export default function GiftCodesCard() {
+  const { isActive, isDemo } = useSubscription();
+  return isActive && !isDemo ? <Card /> : null;
+}

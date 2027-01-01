@@ -28,7 +28,7 @@ const features: Feature[] = [
   { name: "Analytics & reports", silver: "Basic", gold: "Advanced", platinum: "Advanced" },
   { name: "Custom branding", silver: false, gold: true, platinum: true },
   { name: "CSV export", silver: false, gold: false, platinum: true },
-  { name: "Gift codes", silver: false, gold: false, platinum: true },
+  { name: "Buy gift months", silver: true, gold: true, platinum: true },
   { name: "API access", silver: false, gold: false, platinum: true },
   { name: "Remove BookSuite badge", silver: false, gold: false, platinum: true },
   { name: "Data history", silver: "6 months", gold: "2 years", platinum: "Unlimited" },

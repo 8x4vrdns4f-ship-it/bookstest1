@@ -64,3 +64,6 @@ project_id = "rehafgjaqbdeuatnfiyk"
 
 [functions.partner-payouts]
   verify_jwt = false
+
+[functions.gift-pack]
+  verify_jwt = false

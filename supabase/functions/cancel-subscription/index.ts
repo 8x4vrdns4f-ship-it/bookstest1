@@ -51,6 +51,11 @@ serve(async (req) => {
 
     if (isGift) {
       const tier = subRow?.tier ?? "your plan";
+      // End the gift itself too, so the plan check can't bring it back.
+      const now = new Date().toISOString();
+      const { error: endError } = await admin.from("gift_codes").update({ ends_at: now })
+        .eq("redeemed_by", user.id).or(`ends_at.is.null,ends_at.gt.${now}`);
+      if (endError) throw new Error(endError.message);
       await admin.from("subscriptions").upsert({
         user_id: user.id,
         email: user.email,

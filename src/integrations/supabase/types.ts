@@ -1203,34 +1203,67 @@ export type Database = {
       }
       gift_codes: {
         Row: {
+          amount_minor: number | null
+          applied_as: string | null
           code: string
           created_at: string
           created_by: string | null
+          ends_at: string | null
+          environment: string | null
+          expires_at: string | null
           id: string
+          months: number
           note: string | null
           redeemed_at: string | null
           redeemed_by: string | null
+          refunded_at: string | null
+          stripe_checkout_session_id: string | null
+          stripe_credit_id: string | null
+          stripe_payment_intent_id: string | null
+          stripe_refund_id: string | null
           tier: string
         }
         ComputedFields: never
         Insert: {
+          amount_minor?: number | null
+          applied_as?: string | null
           code: string
           created_at?: string
           created_by?: string | null
+          ends_at?: string | null
+          environment?: string | null
+          expires_at?: string | null
           id?: string
+          months?: number
           note?: string | null
           redeemed_at?: string | null
           redeemed_by?: string | null
+          refunded_at?: string | null
+          stripe_checkout_session_id?: string | null
+          stripe_credit_id?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_refund_id?: string | null
           tier: string
         }
         Update: {
+          amount_minor?: number | null
+          applied_as?: string | null
           code?: string
           created_at?: string
           created_by?: string | null
+          ends_at?: string | null
+          environment?: string | null
+          expires_at?: string | null
           id?: string
+          months?: number
           note?: string | null
           redeemed_at?: string | null
           redeemed_by?: string | null
+          refunded_at?: string | null
+          stripe_checkout_session_id?: string | null
+          stripe_credit_id?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_refund_id?: string | null
           tier?: string
         }
         Relationships: []
@@ -2373,6 +2406,13 @@ export type Database = {
     }
     Functions: {
       admin_business_detail: { Args: { p_user_id: string }; Returns: Json }
+      admin_gift_code_buyers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code_id: string
+          email: string
+        }[]
+      }
       admin_list_bookings: {
         Args: { p_limit?: number }
         Returns: {
@@ -2492,6 +2532,10 @@ export type Database = {
           employee_id: string
           role_name: string
         }[]
+      }
+      claim_gift_credit: {
+        Args: { _code_id: string; _user_id: string }
+        Returns: boolean
       }
       claim_pending_booking_charge: {
         Args: { _pending_id: string; _user_id: string }
@@ -2731,6 +2775,7 @@ export type Database = {
           working_hours: Json
         }[]
       }
+      gift_running: { Args: { _user_id: string }; Returns: boolean }
       has_company_permission: {
         Args: { _auth_uid: string; _business_user_id: string; _perm: string }
         Returns: boolean

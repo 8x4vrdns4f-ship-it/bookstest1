@@ -253,6 +253,13 @@
       "when": 1798817411140,
       "tag": "0035_add_partner_programme_phase_b",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798818726831,
+      "tag": "0036_add_paid_gift_packs",
+      "breakpoints": true
     }
   ]
 }
