@@ -1,10 +1,15 @@
 // Public: counts one click on a referral link. Stores a daily total only, and
 // always answers the same way so it reveals nothing about codes.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { normaliseCode } from "../_shared/partner-rules.ts";
 import { checkRateLimitStrict, getClientIp } from "../_shared/rate-limit.ts";
+
+// Defined here: the pinned supabase-js version has no "/cors" entry.
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });

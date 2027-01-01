@@ -31,3 +31,6 @@
 - [x] Dashboard home layout: Needs you section, 4 clickable stats, two-column desktop with side cards and Your team; 173 tests and mocked desktop/phone checks.
 
 - [x] Clients page: responsive list, search/sort, visit history and editable details, confirmed deletion with toasts; tests and mocked desktop/phone checks.
+- [x] Partner programme Step 0 (trial eligibility) and Phase A, with partner manager role and emails; switch stays off.
+- [ ] Partner programme Phase B: commission job, refund checks, creator Stripe connect, monthly payouts (waiting for owner's go-ahead).
+- [ ] Partner terms and brief text (owner to send) before switching the programme on.

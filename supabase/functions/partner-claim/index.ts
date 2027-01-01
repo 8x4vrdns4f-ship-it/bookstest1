@@ -1,12 +1,17 @@
 // Signed in: claims the referral for a new business account, once. Every
 // eligibility rule is checked here; the browser only says which code it saw.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { claimProblem, normaliseCode, pickReferral, type ReferralCandidate } from "../_shared/partner-rules.ts";
 import { hasEarlierSubscription } from "../_shared/subscription-history.ts";
 import { createStripeClient, resolveEnv } from "../_shared/stripe.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
+
+// Defined here: the pinned supabase-js version has no "/cors" entry.
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -42,7 +47,9 @@ Deno.serve(async (req) => {
     if (fromSignup) {
       candidates.push({
         code: fromSignup,
-        at: Number(meta.referral_at) || createdAt,
+        // It was on the sign-up form, so never later than the account (a fast
+        // device clock must not lose the referral).
+        at: Math.min(Number(meta.referral_at) || createdAt, createdAt),
         source: meta.referral_source === "link" ? "link" : "code",
       });
     }

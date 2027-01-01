@@ -1,11 +1,16 @@
 // Admin and partner-manager actions. The role is checked here for every action;
 // managers can only decide applications and review videos.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { PARTNER_CONFIG } from "../_shared/partner-config.ts";
 import { canDoAction, normaliseEmail } from "../_shared/partner-rules.ts";
 import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
+
+// Defined here: the pinned supabase-js version has no "/cors" entry.
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });

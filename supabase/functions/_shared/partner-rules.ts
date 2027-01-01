@@ -8,12 +8,16 @@ export type ReferralSource = "link" | "code";
 export type ReferralCandidate = { code: string; at: number; source: ReferralSource };
 export type Platform = "tiktok" | "instagram" | "youtube";
 
+export const CODE_LENGTH = 7;
+// No I, L, O, 0 or 1, which are easy to mistype.
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_RE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
+
+/** Strict on purpose: the site already uses ?ref= for tags like "booking-page". */
 export function normaliseCode(value: unknown): string | null {
   const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  return /^[A-Z0-9]{4,12}$/.test(code) ? code : null;
+  return CODE_RE.test(code) ? code : null;
 }
-
-const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export function codeFromBytes(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");

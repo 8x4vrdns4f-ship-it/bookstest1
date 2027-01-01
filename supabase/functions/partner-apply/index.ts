@@ -1,10 +1,15 @@
 // Signed in: creator application, a business's own link, and video submissions.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { cleanHandle, codeFromBytes, detectPlatform } from "../_shared/partner-rules.ts";
 import { notifyAdmin } from "../_shared/notify-admin.ts";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
+
+// Defined here: the pinned supabase-js version has no "/cors" entry.
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });

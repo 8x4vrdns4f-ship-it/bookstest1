@@ -384,7 +384,7 @@ const Auth = () => {
                           <FormControl>
                             <Input
                               autoComplete="off"
-                              maxLength={12}
+                              maxLength={7}
                               {...field}
                               className="bg-secondary border-border text-foreground uppercase placeholder:text-muted-foreground"
                             />
